@@ -3,6 +3,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
+	import CreateFab from '#lib/components/CreateFab.svelte';
 
 	let { children }: LayoutProps = $props();
 </script>
@@ -11,5 +12,10 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-{@render children()}
-<DemoLinks />
+<div class="min-h-screen bg-background text-text">
+	{@render children()}
+	<CreateFab />
+</div>
+
+<!-- {@render children()} -->
+<!-- <DemoLinks />-->
