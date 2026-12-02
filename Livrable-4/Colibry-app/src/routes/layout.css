@@ -1,3 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Amarante&family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400;1,700&display=swap');
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
+
+@theme {
+	/* Palette Colibry */
+	--color-text: #13110c;
+	--color-text-muted: #5c564b;
+	--color-background: #f3ecdd;
+	--color-surface: #fbf8f1;
+	--color-border: #dfd5c2;
+	--color-primary: #761d51;
+	--color-primary-hover: #5c153f;
+	--color-secondary: #c6ab86;
+	--color-accent: #3e4b8e;
+	--color-success: #2f6f4e;
+	--color-error: #a62639;
+
+	/* Typographies */
+	--font-logo: 'Amarante', serif;
+	--font-sans: 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+
+@layer base {
+	body {
+		background-color: var(--color-background);
+		color: var(--color-text);
+		font-family: var(--font-sans);
+		line-height: 1.6;
+		-webkit-font-smoothing: antialiased;
+	}
+}
