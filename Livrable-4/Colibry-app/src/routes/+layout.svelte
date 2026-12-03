@@ -4,6 +4,7 @@
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 	import CreateFab from './post/CreateFab.svelte';
+	import PageTransition from '#lib/components/PageTransition.svelte';
 
 	let { children }: LayoutProps = $props();
 </script>
@@ -13,7 +14,9 @@
 </svelte:head>
 
 <div class="min-h-screen bg-background text-text">
-	{@render children()}
+	<PageTransition>
+		{@render children()}
+	</PageTransition>
 	<CreateFab />
 </div>
 
