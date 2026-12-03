@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { postsStore } from '#lib/posts.svelte.ts';
+    import { commentsStore } from '#lib/comments.svelte.ts';
 
 	const post = $derived(postsStore.items.find((p) => p.id === page.params.id));
 
@@ -9,6 +10,17 @@
 		if (Number.isNaN(date.getTime())) return iso;
 		return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 	}
+
+    const comments = $derived(commentsStore.topLevel(page.params.id ?? ''));
+
+let texte = $state('');
+
+    function commenter(event: SubmitEvent) {
+        event.preventDefault();
+        if (!post || !texte.trim()) return;
+        commentsStore.add(post.id, postsStore.currentUser.name, texte);
+        texte = '';
+    }
 </script>
 
 <main class="mx-auto max-w-2xl p-4">
@@ -69,6 +81,30 @@
 				</a>
 			{/if}
 		</article>
+        <section class="mt-6">
+            <h2 class="mb-3 font-bold">Commentaires ({comments.length})</h2>
+
+            <form onsubmit={commenter} class="mb-4 flex gap-2">
+                <input
+                    bind:value={texte}
+                    placeholder="Écrire un commentaire…"
+                    aria-label="Écrire un commentaire"
+                    class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+                />
+                <button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+                    Commenter
+                </button>
+            </form>
+
+            {#each comments as comment (comment.id)}
+                <div class="mb-3 rounded-xl border border-border bg-surface p-3">
+                    <p class="text-sm font-bold">{comment.author}</p>
+                    <p class="text-sm">{comment.text}</p>
+                </div>
+            {:else}
+                <p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
+            {/each}
+        </section>
 	{:else}
 		<p class="mt-4">Ce post n’existe pas.</p>
 	{/if}
