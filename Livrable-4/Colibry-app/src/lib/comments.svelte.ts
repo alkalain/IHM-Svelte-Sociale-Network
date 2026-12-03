@@ -7,6 +7,8 @@ export interface Comment {
 	author: string;
 	text: string;
 	createdAt: string;
+    likes?: string[];
+
 }
 
 const STORAGE_KEY = 'colibry_comments_v1';
@@ -49,12 +51,27 @@ class CommentsStore {
 		this.save();
 		return comment;
 	}
+        
+
+	toggleLike(id: string, user: string) {
+		this.items = this.items.map((c) => {
+			if (c.id !== id) return c;
+			const likes = c.likes ?? [];
+			return {
+				...c,
+				likes: likes.includes(user) ? likes.filter((u) => u !== user) : [...likes, user]
+			};
+		});
+		this.save();
+	}
 
 	private save() {
 		if (browser) {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(this.items));
 		}
 	}
+
 }
 
 export const commentsStore = new CommentsStore();
+

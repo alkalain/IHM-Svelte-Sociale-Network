@@ -1,9 +1,18 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { postsStore } from '#lib/posts.svelte.ts';
-    import { commentsStore } from '#lib/comments.svelte.ts';
+	import { commentsStore } from '#lib/comments.svelte.ts';
 
 	const post = $derived(postsStore.items.find((p) => p.id === page.params.id));
+	const comments = $derived(commentsStore.topLevel(page.params.id ?? ''));
+	const total = $derived(commentsStore.forPost(page.params.id ?? '').length);
+
+	let texte = $state('');
+	let ouvert = $state<string | null>(null);
+	let reponse = $state('');
+
+	const commentOuvert = $derived(comments.find((c) => c.id === ouvert));
+	const reponsesOuvert = $derived(ouvert ? commentsStore.repliesOf(ouvert) : []);
 
 	function formatDate(iso: string) {
 		const date = new Date(iso);
@@ -11,16 +20,24 @@
 		return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 	}
 
-    const comments = $derived(commentsStore.topLevel(page.params.id ?? ''));
+	function commenter(event: SubmitEvent) {
+		event.preventDefault();
+		if (!post || !texte.trim()) return;
+		commentsStore.add(post.id, postsStore.currentUser.name, texte);
+		texte = '';
+	}
 
-let texte = $state('');
+	function repondre(event: SubmitEvent) {
+		event.preventDefault();
+		if (!post || !ouvert || !reponse.trim()) return;
+		commentsStore.add(post.id, postsStore.currentUser.name, reponse, ouvert);
+		reponse = '';
+	}
 
-    function commenter(event: SubmitEvent) {
-        event.preventDefault();
-        if (!post || !texte.trim()) return;
-        commentsStore.add(post.id, postsStore.currentUser.name, texte);
-        texte = '';
-    }
+	function fermer() {
+		ouvert = null;
+		reponse = '';
+	}
 </script>
 
 <main class="mx-auto max-w-2xl p-4">
@@ -81,30 +98,103 @@ let texte = $state('');
 				</a>
 			{/if}
 		</article>
-        <section class="mt-6">
-            <h2 class="mb-3 font-bold">Commentaires ({comments.length})</h2>
 
-            <form onsubmit={commenter} class="mb-4 flex gap-2">
-                <input
-                    bind:value={texte}
-                    placeholder="Écrire un commentaire…"
-                    aria-label="Écrire un commentaire"
-                    class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
-                />
-                <button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
-                    Commenter
-                </button>
-            </form>
+		<section class="mt-6">
+			<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
 
-            {#each comments as comment (comment.id)}
-                <div class="mb-3 rounded-xl border border-border bg-surface p-3">
-                    <p class="text-sm font-bold">{comment.author}</p>
-                    <p class="text-sm">{comment.text}</p>
-                </div>
-            {:else}
-                <p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
-            {/each}
-        </section>
+			<form onsubmit={commenter} class="mb-4 flex gap-2">
+				<input
+					bind:value={texte}
+					placeholder="Écrire un commentaire…"
+					aria-label="Écrire un commentaire"
+					class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+				/>
+				<button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+					Commenter
+				</button>
+			</form>
+
+			{#each comments as comment (comment.id)}
+				<div class="mb-3 rounded-xl border border-border bg-surface p-3">
+					<p class="text-sm font-bold">{comment.author}</p>
+					<p class="text-sm">{comment.text}</p>
+					<span class="mt-2 inline-flex items-center gap-1.5 text-xs text-text-muted">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="size-4"
+                            aria-hidden="true"
+                        >
+                            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
+                        </svg>
+                        {commentsStore.repliesOf(comment.id).length}
+                    </span>  
+				</div>
+			{:else}
+				<p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
+			{/each}
+		</section>
+
+		{#if commentOuvert}
+			<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+				<button
+					type="button"
+					aria-label="Fermer"
+					onclick={fermer}
+					class="absolute inset-0 bg-black/40"
+				></button>
+
+				<div
+					role="dialog"
+					aria-modal="true"
+					aria-label="Réponses au commentaire"
+					class="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-5"
+				>
+					<button
+						type="button"
+						onclick={fermer}
+						aria-label="Fermer"
+						class="absolute top-3 right-4 text-text-muted hover:text-text"
+					>
+						✕
+					</button>
+
+					<p class="text-sm font-bold">{commentOuvert.author}</p>
+					<p class="mb-4 text-sm">{commentOuvert.text}</p>
+
+					<form onsubmit={repondre} class="mb-4 flex gap-2">
+						<input
+							bind:value={reponse}
+							placeholder="Déposer une réponse…"
+							aria-label="Déposer une réponse"
+							class="flex-1 rounded-full border-border bg-background px-4 py-2 text-sm"
+						/>
+						<button
+							type="submit"
+							class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white"
+						>
+							Répondre
+						</button>
+					</form>
+
+					{#each reponsesOuvert as reponseItem (reponseItem.id)}
+						<div class="mb-2 rounded-xl border border-border bg-background p-3">
+							<p class="text-sm font-bold">{reponseItem.author}</p>
+							<p class="text-sm">
+								<strong>@{commentOuvert.author}</strong>
+								{reponseItem.text}
+							</p>
+						</div>
+					{:else}
+						<p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
+					{/each}
+				</div>
+			</div>
+		{/if}
 	{:else}
 		<p class="mt-4">Ce post n’existe pas.</p>
 	{/if}
