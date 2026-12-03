@@ -8,11 +8,6 @@
 	const total = $derived(commentsStore.forPost(page.params.id ?? '').length);
 
 	let texte = $state('');
-	let ouvert = $state<string | null>(null);
-	let reponse = $state('');
-
-	const commentOuvert = $derived(comments.find((c) => c.id === ouvert));
-	const reponsesOuvert = $derived(ouvert ? commentsStore.repliesOf(ouvert) : []);
 
 	function formatDate(iso: string) {
 		const date = new Date(iso);
@@ -27,17 +22,7 @@
 		texte = '';
 	}
 
-	function repondre(event: SubmitEvent) {
-		event.preventDefault();
-		if (!post || !ouvert || !reponse.trim()) return;
-		commentsStore.add(post.id, postsStore.currentUser.name, reponse, ouvert);
-		reponse = '';
-	}
-
-	function fermer() {
-		ouvert = null;
-		reponse = '';
-	}
+	
 </script>
 
 <main class="mx-auto max-w-2xl p-4">
