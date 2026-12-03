@@ -98,10 +98,19 @@
                     ← Tous les commentaires
                 </button>
 
-                <div class="rounded-xl border border-border bg-surface p-4">
-                    <p class="text-sm font-bold">{commentVue.author}</p>
-                    <p class="mt-1 text-sm">{commentVue.text}</p>
-                </div>
+               <div class="mt-4">
+                    {#each reponsesVue as r (r.id)}
+                        <div class="mb-3 rounded-xl border border-border bg-surface p-3">
+                            <p class="text-sm font-bold">{r.author}</p>
+                            <p class="text-sm">
+                                <strong>@{commentVue.author}</strong>
+                                {r.text}
+                            </p>
+                        </div>
+                    {:else}
+                        <p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
+                    {/each}
+               </div>
             {:else}
 			<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
 
