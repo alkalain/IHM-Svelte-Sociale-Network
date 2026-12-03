@@ -9,6 +9,10 @@
 
 	let texte = $state('');
 
+    let vue = $state<string | null>(null);
+    const commentVue = $derived(comments.find((c) => c.id === vue));
+    const reponsesVue = $derived(vue ? commentsStore.repliesOf(vue) : []);
+
 	function formatDate(iso: string) {
 		const date = new Date(iso);
 		if (Number.isNaN(date.getTime())) return iso;
