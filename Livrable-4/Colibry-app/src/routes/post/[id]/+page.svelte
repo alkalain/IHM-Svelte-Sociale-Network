@@ -89,6 +89,20 @@
 		</article>
 
 		<section class="mt-6">
+            {#if commentVue}
+                <button
+                    type="button"
+                    onclick={() => (vue = null)}
+                    class="mb-3 text-sm font-semibold text-accent"
+                >
+                    ← Tous les commentaires
+                </button>
+
+                <div class="rounded-xl border border-border bg-surface p-4">
+                    <p class="text-sm font-bold">{commentVue.author}</p>
+                    <p class="mt-1 text-sm">{commentVue.text}</p>
+                </div>
+            {:else}
 			<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
 
 			<form onsubmit={commenter} class="mb-4 flex gap-2">
@@ -104,8 +118,14 @@
 			</form>
 
 			{#each comments as comment (comment.id)}
-				<div class="mb-3 rounded-xl border border-border bg-surface p-3">
-					<p class="text-sm font-bold">{comment.author}</p>
+                <div class="relative mb-3 rounded-xl border border-border bg-surface p-3 transition hover:border-secondary">
+                    <button
+                        type="button"
+                        onclick={() => (vue = comment.id)}
+                        aria-label="Voir le commentaire de {comment.author}"
+                        class="absolute inset-0 rounded-xl"
+                    ></button>				
+                	<p class="text-sm font-bold">{comment.author}</p>
 					<p class="text-sm">{comment.text}</p>
 					<span class="mt-2 inline-flex items-center gap-1.5 text-xs text-text-muted">
                         <svg
@@ -126,6 +146,7 @@
 			{:else}
 				<p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
 			{/each}
+            {/if}
 		</section>
 
 		
