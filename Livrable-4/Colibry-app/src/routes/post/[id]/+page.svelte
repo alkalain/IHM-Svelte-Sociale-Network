@@ -118,26 +118,21 @@
 				<div class="mb-3 rounded-xl border border-border bg-surface p-3">
 					<p class="text-sm font-bold">{comment.author}</p>
 					<p class="text-sm">{comment.text}</p>
-					<button
-						type="button"
-						onclick={() => (ouvert = comment.id)}
-						aria-label="Répondre, {commentsStore.repliesOf(comment.id).length} réponses"
-						class="mt-2 inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text"
-					>
-						<svg
-							viewBox="0 0 24 24"
-							fill="none"
-							stroke="currentColor"
-							stroke-width="2"
-							stroke-linecap="round"
-							stroke-linejoin="round"
-							class="size-4"
-							aria-hidden="true"
-						>
-							<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
-						</svg>
-						{commentsStore.repliesOf(comment.id).length}
-					</button>
+					<span class="mt-2 inline-flex items-center gap-1.5 text-xs text-text-muted">
+                        <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2"
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            class="size-4"
+                            aria-hidden="true"
+                        >
+                            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
+                        </svg>
+                        {commentsStore.repliesOf(comment.id).length}
+                    </span>  
 				</div>
 			{:else}
 				<p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
