@@ -8,11 +8,19 @@
 	const total = $derived(commentsStore.forPost(page.params.id ?? '').length);
 
 	let texte = $state('');
-	let ouvert = $state<string | null>(null);
-	let reponse = $state('');
 
-	const commentOuvert = $derived(comments.find((c) => c.id === ouvert));
-	const reponsesOuvert = $derived(ouvert ? commentsStore.repliesOf(ouvert) : []);
+    let vue = $state<string | null>(null);
+    const commentVue = $derived(comments.find((c) => c.id === vue));
+    const reponsesVue = $derived(vue ? commentsStore.repliesOf(vue) : []);
+
+    let reponseVue = $state('');
+
+    function repondre(event: SubmitEvent) {
+        event.preventDefault();
+        if (!post || !vue || !reponseVue.trim()) return;
+        commentsStore.add(post.id, postsStore.currentUser.name, reponseVue, vue);
+        reponseVue = '';
+    }
 
 	function formatDate(iso: string) {
 		const date = new Date(iso);
@@ -27,17 +35,7 @@
 		texte = '';
 	}
 
-	function repondre(event: SubmitEvent) {
-		event.preventDefault();
-		if (!post || !ouvert || !reponse.trim()) return;
-		commentsStore.add(post.id, postsStore.currentUser.name, reponse, ouvert);
-		reponse = '';
-	}
-
-	function fermer() {
-		ouvert = null;
-		reponse = '';
-	}
+	
 </script>
 
 <main class="mx-auto max-w-2xl p-4">
@@ -100,6 +98,54 @@
 		</article>
 
 		<section class="mt-6">
+            {#if commentVue}
+                <button
+                    type="button"
+                    onclick={() => (vue = null)}
+                    class="mb-3 text-sm font-semibold text-accent"
+                >
+                    ← Tous les commentaires
+                </button>
+
+                <div class="rounded-xl border border-border bg-surface p-4">
+                    <p class="text-sm font-bold">{commentVue.author}</p>
+                    <p class="mt-1 text-sm">{commentVue.text}</p>
+               </div>
+
+              <form onsubmit={repondre} class="mt-4 flex gap-2">
+                <input
+                    bind:value={reponseVue}
+                    placeholder="Déposer une réponse…"
+                    aria-label="Déposer une réponse"
+                    class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+                />
+                <button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+                    Répondre
+                </button>
+              </form>
+
+
+
+               <div class="mt-4">
+                    {#each reponsesVue as r (r.id)}
+                        <div class="mb-3 rounded-xl border border-border bg-surface p-3">
+                            <p class="text-sm font-bold">{r.author}</p>
+                            <p class="text-sm">
+                                <strong>@{commentVue.author}</strong>
+                                {r.text}
+                            </p>
+                        </div>
+
+                    {:else}
+                        <p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
+                    {/each}
+               </div>
+
+             
+
+
+
+            {:else}
 			<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
 
 			<form onsubmit={commenter} class="mb-4 flex gap-2">
@@ -115,8 +161,14 @@
 			</form>
 
 			{#each comments as comment (comment.id)}
-				<div class="mb-3 rounded-xl border border-border bg-surface p-3">
-					<p class="text-sm font-bold">{comment.author}</p>
+                <div class="relative mb-3 rounded-xl border border-border bg-surface p-3 transition hover:border-secondary">
+                    <button
+                        type="button"
+                        onclick={() => (vue = comment.id)}
+                        aria-label="Voir le commentaire de {comment.author}"
+                        class="absolute inset-0 rounded-xl"
+                    ></button>				
+                	<p class="text-sm font-bold">{comment.author}</p>
 					<p class="text-sm">{comment.text}</p>
 					<span class="mt-2 inline-flex items-center gap-1.5 text-xs text-text-muted">
                         <svg
@@ -137,64 +189,10 @@
 			{:else}
 				<p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
 			{/each}
+            {/if}
 		</section>
 
-		{#if commentOuvert}
-			<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
-				<button
-					type="button"
-					aria-label="Fermer"
-					onclick={fermer}
-					class="absolute inset-0 bg-black/40"
-				></button>
-
-				<div
-					role="dialog"
-					aria-modal="true"
-					aria-label="Réponses au commentaire"
-					class="relative max-h-[85vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-border bg-surface p-5"
-				>
-					<button
-						type="button"
-						onclick={fermer}
-						aria-label="Fermer"
-						class="absolute top-3 right-4 text-text-muted hover:text-text"
-					>
-						✕
-					</button>
-
-					<p class="text-sm font-bold">{commentOuvert.author}</p>
-					<p class="mb-4 text-sm">{commentOuvert.text}</p>
-
-					<form onsubmit={repondre} class="mb-4 flex gap-2">
-						<input
-							bind:value={reponse}
-							placeholder="Déposer une réponse…"
-							aria-label="Déposer une réponse"
-							class="flex-1 rounded-full border-border bg-background px-4 py-2 text-sm"
-						/>
-						<button
-							type="submit"
-							class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white"
-						>
-							Répondre
-						</button>
-					</form>
-
-					{#each reponsesOuvert as reponseItem (reponseItem.id)}
-						<div class="mb-2 rounded-xl border border-border bg-background p-3">
-							<p class="text-sm font-bold">{reponseItem.author}</p>
-							<p class="text-sm">
-								<strong>@{commentOuvert.author}</strong>
-								{reponseItem.text}
-							</p>
-						</div>
-					{:else}
-						<p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
-					{/each}
-				</div>
-			</div>
-		{/if}
+		
 	{:else}
 		<p class="mt-4">Ce post n’existe pas.</p>
 	{/if}
