@@ -14,6 +14,18 @@
     const comments = $derived(commentsStore.topLevel(page.params.id ?? ''));
 
 let texte = $state('');
+let repondreA = $state<string | null>(null);
+let reponse = $state('');
+
+function repondre(event: SubmitEvent, parentId: string) {
+	event.preventDefault();
+	if (!post || !reponse.trim()) return;
+	commentsStore.add(post.id, postsStore.currentUser.name, reponse, parentId);
+	reponse = '';
+	repondreA = null;
+}
+
+const total = $derived(commentsStore.forPost(page.params.id ?? '').length);
 
     function commenter(event: SubmitEvent) {
         event.preventDefault();
@@ -21,6 +33,8 @@ let texte = $state('');
         commentsStore.add(post.id, postsStore.currentUser.name, texte);
         texte = '';
     }
+
+
 </script>
 
 <main class="mx-auto max-w-2xl p-4">
@@ -95,11 +109,51 @@ let texte = $state('');
                     Commenter
                 </button>
             </form>
-
             {#each comments as comment (comment.id)}
-                <div class="mb-3 rounded-xl border border-border bg-surface p-3">
-                    <p class="text-sm font-bold">{comment.author}</p>
-                    <p class="text-sm">{comment.text}</p>
+                {@const replies = commentsStore.repliesOf(comment.id)}
+                <div class="mb-4">
+                    <div class="rounded-xl border border-border bg-surface p-3">
+                        <p class="text-sm font-bold">{comment.author}</p>
+                        <p class="text-sm">{comment.text}</p>
+                        <button
+                            type="button"
+                            onclick={() => (repondreA = repondreA === comment.id ? null : comment.id)}
+                            class="mt-1 text-xs text-text-muted hover:text-text"
+                        >
+                            répondre
+                        </button>
+                    </div>
+
+                    {#if repondreA === comment.id}
+                        <form onsubmit={(event) => repondre(event, comment.id)} class="mt-2 ml-8 flex gap-2">
+                            <input
+                                bind:value={reponse}
+                                placeholder="Répondre à {comment.author}…"
+                                aria-label="Répondre à {comment.author}"
+                                class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+                            />
+                            <button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+                                Répondre
+                            </button>
+                        </form>
+                    {/if}
+
+                    {#if replies.length > 0}
+                        <p class="mt-2 ml-8 text-xs text-text-muted">
+                            {replies.length} commentaire{replies.length > 1 ? 's' : ''}
+                        </p>
+                        <div class="mt-1 ml-8 border-l-2 border-border pl-3">
+                            {#each replies as reply (reply.id)}
+                                <div class="mb-2 rounded-xl border border-border bg-surface p-3">
+                                    <p class="text-sm font-bold">{reply.author}</p>
+                                    <p class="text-sm">
+                                        <strong>@{comment.author}</strong>
+                                        {reply.text}
+                                    </p>
+                                </div>
+                            {/each}
+                        </div>
+                    {/if}
                 </div>
             {:else}
                 <p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
