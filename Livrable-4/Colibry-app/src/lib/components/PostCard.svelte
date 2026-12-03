@@ -145,7 +145,7 @@
 		<button
 			type="button"
 			onclick={toggleLike}
-			class="inline-flex items-center gap-1.5 font-bold transition {liked
+			class="relative z-10 inline-flex items-center gap-1.5 font-bold transition {liked
 				? 'text-primary'
 				: 'hover:text-text'}"
 		>
