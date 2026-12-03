@@ -81,7 +81,7 @@
 					<div class="flex items-center gap-2.5">
 						<h1 class="text-xl font-bold text-text">Notifications</h1>
 						{#if notificationsStore.unreadCount > 0}
-							<span class="rounded-md bg-accent px-2 py-0.5 text-xs font-bold text-surface">
+							<span class="rounded-md bg-primary px-2 py-0.5 text-xs font-bold text-surface">
 								{notificationsStore.unreadCount} non
 								{notificationsStore.unreadCount > 1 ? 'lues' : 'lue'}
 							</span>
@@ -142,7 +142,7 @@
 						<li
 							class="group flex items-start gap-3.5 px-6 py-4 transition sm:px-8 {notif.read
 								? 'bg-surface hover:bg-background/40'
-								: 'bg-accent/[0.04] hover:bg-accent/[0.07]'}"
+								: 'bg-primary/[0.04] hover:bg-primary/[0.07]'}"
 						>
 							<!-- Avatar / Icône -->
 							<div class="relative shrink-0 pt-0.5">
@@ -189,7 +189,7 @@
 									<!-- Point non lu -->
 									{#if !notif.read}
 										<span
-											class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent"
+											class="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-primary"
 											title="Non lue"
 										></span>
 									{/if}
@@ -223,7 +223,7 @@
 										<button
 											type="button"
 											onclick={() => notificationsStore.markAsRead(notif.id)}
-											class="text-[11px] font-bold text-accent hover:underline"
+											class="text-[11px] font-bold text-primary hover:underline"
 										>
 											Marquer comme lu
 										</button>
