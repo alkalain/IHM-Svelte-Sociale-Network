@@ -40,8 +40,6 @@
 	}
 </script>
 
-<svelte:window onkeydown={(e) => e.key === 'Escape' && fermer()} />
-
 <main class="mx-auto max-w-2xl p-4">
 	<a href="/" class="text-sm font-semibold text-accent">← Retour au fil</a>
 
