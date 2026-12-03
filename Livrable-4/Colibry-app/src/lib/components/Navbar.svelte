@@ -16,6 +16,12 @@
 			href: '/notifications',
 			label: 'Notifications',
 			icon: 'M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0'
+		},
+
+		{
+			href: '/profile',
+			label: 'Profil',
+			icon: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'
 		}
 	];
 
