@@ -42,8 +42,7 @@
 	}
 </script>
 
-<article class="rounded-xl border border-border bg-surface p-5 transition hover:border-secondary">
-	<!-- En-tête auteur + type -->
+<article class="relative rounded-xl border border-border bg-surface p-5 transition hover:border-secondary">	<!-- En-tête auteur + type -->
 	<div class="mb-3 flex items-center justify-between gap-3">
 		<div class="flex items-center gap-2.5">
 			<div
@@ -82,8 +81,10 @@
 			{/if}
 
 			{#if post.title}
-				<h3 class="text-xl font-bold leading-snug text-text">{post.title}</h3>
-			{/if}
+	            <h3 class="text-xl font-bold leading-snug text-text">
+		         <a href="/post/{post.id}" class="after:absolute after:inset-0">{post.title}</a>
+	           </h3>
+            {/if}
 
 			{#if post.subtitle}
 				<p class="text-sm text-text-muted">{post.subtitle}</p>
