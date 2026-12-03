@@ -1,3 +1,19 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
 @plugin '@tailwindcss/typography';
+
+
+@theme {
+	--color-text: #13110c;
+	--color-background: #f3ecdd;
+	--color-primary: #761d51;
+	--color-secondary: #c6ab86;
+	--color-accent: #3e4b8e;
+}
+
+@layer base {
+	body {
+		background-color: var(--color-background);
+		color: var(--color-text);
+	}
+}
