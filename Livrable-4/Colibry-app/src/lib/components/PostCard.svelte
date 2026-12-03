@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { postsStore } from '#lib/posts.svelte';
+	import { commentsStore } from '#lib/comments.svelte.ts';
 
 	interface PostItem {
 		id: string;
@@ -141,21 +142,45 @@
 	{/if}
 
 	<!-- Barre d'actions -->
-	<div class="mt-4 flex items-center gap-4 border-t border-border/70 pt-3 text-xs text-text-muted">
-		<button
-			type="button"
-			onclick={toggleLike}
-			class="relative z-10 inline-flex items-center gap-1.5 font-bold transition {liked
-				? 'text-primary'
-				: 'hover:text-text'}"
+<div class="mt-4 flex items-center gap-4 border-t border-border/70 pt-3 text-xs text-text-muted">
+	<button
+		type="button"
+		onclick={toggleLike}
+		aria-label={liked ? 'Retirer le like' : 'Aimer ce post'}
+		aria-pressed={liked}
+		class="relative z-10 inline-flex items-center gap-1.5 transition hover:text-primary {liked
+			? 'text-primary'
+			: ''}"
+	>
+		<svg
+			viewBox="0 0 24 24"
+			fill={liked ? 'currentColor' : 'none'}
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			class="size-4"
+			aria-hidden="true"
 		>
-			<span>{liked ? '♥' : '♡'}</span>
-			<span>{likeCount}</span>
-		</button>
+			<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+		</svg>
+		{likeCount}
+	</button>
 
-		<span class="inline-flex items-center gap-1.5">
-			<span>💬</span>
-			<span>Commenter</span>
-		</span>
-	</div>
+	<span class="inline-flex items-center gap-1.5">
+		<svg
+			viewBox="0 0 24 24"
+			fill="none"
+			stroke="currentColor"
+			stroke-width="2"
+			stroke-linecap="round"
+			stroke-linejoin="round"
+			class="size-4"
+			aria-hidden="true"
+		>
+			<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
+		</svg>
+		{commentsStore.forPost(post.id).length}
+	</span>
+</div>
 </article>
