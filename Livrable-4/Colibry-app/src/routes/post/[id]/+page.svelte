@@ -13,6 +13,15 @@
     const commentVue = $derived(comments.find((c) => c.id === vue));
     const reponsesVue = $derived(vue ? commentsStore.repliesOf(vue) : []);
 
+    let reponseVue = $state('');
+
+    function repondre(event: SubmitEvent) {
+        event.preventDefault();
+        if (!post || !vue || !reponseVue.trim()) return;
+        commentsStore.add(post.id, postsStore.currentUser.name, reponseVue, vue);
+        reponseVue = '';
+    }
+
 	function formatDate(iso: string) {
 		const date = new Date(iso);
 		if (Number.isNaN(date.getTime())) return iso;
@@ -98,6 +107,25 @@
                     ← Tous les commentaires
                 </button>
 
+                <div class="rounded-xl border border-border bg-surface p-4">
+                    <p class="text-sm font-bold">{commentVue.author}</p>
+                    <p class="mt-1 text-sm">{commentVue.text}</p>
+               </div>
+
+              <form onsubmit={repondre} class="mt-4 flex gap-2">
+                <input
+                    bind:value={reponseVue}
+                    placeholder="Déposer une réponse…"
+                    aria-label="Déposer une réponse"
+                    class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+                />
+                <button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+                    Répondre
+                </button>
+              </form>
+
+
+
                <div class="mt-4">
                     {#each reponsesVue as r (r.id)}
                         <div class="mb-3 rounded-xl border border-border bg-surface p-3">
@@ -107,10 +135,16 @@
                                 {r.text}
                             </p>
                         </div>
+
                     {:else}
                         <p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
                     {/each}
                </div>
+
+             
+
+
+
             {:else}
 			<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
 
