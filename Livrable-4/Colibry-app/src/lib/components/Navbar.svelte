@@ -16,6 +16,12 @@
 			href: '/notifications',
 			label: 'Notifications',
 			icon: 'M6 9a6 6 0 1 1 12 0c0 6 2 7 2 7H4s2-1 2-7zM10 20a2 2 0 0 0 4 0'
+		},
+
+		{
+			href: '/profile',
+			label: 'Profil',
+			icon: 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z'
 		}
 	];
 
@@ -44,8 +50,7 @@
 				<a
 					href={link.href}
 					aria-current={page.url.pathname === link.href ? 'page' : undefined}
-					class="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-text/60 transition hover:bg-secondary/30 aria-[current=page]:bg-secondary/50 aria-[current=page]:text-text sm:px-4"
-				>
+                    class="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-text/60 transition hover:bg-accent/10 aria-[current=page]:bg-accent/15 aria-[current=page]:text-accent sm:px-4"				>
 					<svg
 						viewBox="0 0 24 24"
 						class="size-5 text-accent"
@@ -66,8 +71,7 @@
 				<button
 					onclick={() => (menuOpen = !menuOpen)}
 					aria-expanded={menuOpen}
-					class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white transition hover:brightness-110 sm:px-5"
-				>
+                    class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-primary-hover sm:px-5"				>
 					+ Créer
 				</button>
 
