@@ -3,7 +3,7 @@
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
-	import CreateFab from '#lib/components/CreateFab.svelte';
+	import CreateFab from './post/CreateFab.svelte';
 
 	let { children }: LayoutProps = $props();
 </script>

@@ -7,7 +7,7 @@
 	let noteModalOpen = $state(false);
 	let toastMessage = $state('');
 
-	let isOnCreatePage = $derived(page.url.pathname.startsWith('/create'));
+	let isOnCreatePage = $derived(page.url.pathname.startsWith('/post'));
 
 	function openQuickNote() {
 		menuOpen = false;
@@ -40,7 +40,7 @@
 				</button>
 
 				<a
-					href="/create"
+					href="/post"
 					role="menuitem"
 					onclick={() => (menuOpen = false)}
 					class="flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left transition hover:bg-background"
