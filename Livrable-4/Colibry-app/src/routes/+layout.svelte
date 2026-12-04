@@ -7,6 +7,7 @@
 	import type { LayoutProps } from './$types';
 	import CreateFab from './post/CreateFab.svelte';
 	import PageTransition from '#lib/components/PageTransition.svelte';
+    import ConnectPopUp from './ConnectPopUp.svelte';
 
     let { children, data }: LayoutProps = $props();
     let authError = $state('');
@@ -33,4 +34,4 @@
 {#if authError}
     <p role="alert">{authError}</p>
 {/if}
-<DemoLinks />
+<ConnectPopUp isAuthenticated={Boolean(data.authUser)} />
