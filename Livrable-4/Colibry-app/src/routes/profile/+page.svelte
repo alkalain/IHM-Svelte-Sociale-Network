@@ -9,7 +9,9 @@
 		STATUS_PRESETS,
 		type ProfileData
 	} from '#lib/profile.svelte';
+
 	import PostCard from '#lib/components/PostCard.svelte';
+	import { beforeNavigate, goto } from '$app/navigation';
 
 	type ProfileTab = 'about' | 'blog' | 'cv';
 	type BlogFilter = 'all' | 'article' | 'note';
@@ -43,8 +45,12 @@
 			BANNER_PRESETS[0].classes
 	);
 
+	let ownPosts = $derived(
+		postsStore.items.filter((post) => post.author.id === postsStore.currentUser.id)
+	);
+
 	let filteredPosts = $derived(
-		postsStore.items.filter((post) => blogFilter === 'all' || post.type === blogFilter)
+		ownPosts.filter((post) => blogFilter === 'all' || post.type === blogFilter)
 	);
 
 	let headingFontClass = $derived(
@@ -68,6 +74,23 @@
 		return '';
 	});
 
+	let showLeaveWarning = $state(false);
+	let pendingPath = $state<string | null>(null);
+
+	let hasUnsavedChanges = $derived(
+		isEditing &&
+			JSON.stringify($state.snapshot(draft)) !==
+				JSON.stringify($state.snapshot(profileStore.data))
+	);
+
+	beforeNavigate(({ to, cancel }) => {
+		if (hasUnsavedChanges && !showLeaveWarning) {
+			cancel();
+			pendingPath = to?.url.pathname ?? null;
+			showLeaveWarning = true;
+		}
+	});
+
 	function startEditing() {
 		draft = structuredClone($state.snapshot(profileStore.data));
 		bannerError = false;
@@ -78,9 +101,27 @@
 	}
 
 	function cancelEditing() {
+		if (hasUnsavedChanges) {
+			pendingPath = null;
+			showLeaveWarning = true;
+			return;
+		}
 		isEditing = false;
 		aboutPreview = false;
 		postsStore.notify('Modifications annulées', 'info');
+	}
+
+	function confirmLeave() {
+		showLeaveWarning = false;
+		isEditing = false;
+		aboutPreview = false;
+		postsStore.notify('Modifications annulées', 'info');
+
+		if (pendingPath) {
+			const target = pendingPath;
+			pendingPath = null;
+			goto(target);
+		}
 	}
 
 	function saveEditing() {
@@ -188,7 +229,7 @@
 <div class="min-h-screen bg-background pb-24 transition-colors" style={pageBgStyle}>
 	<!-- Barre sticky unifiée en mode édition -->
 	{#if isEditing}
-		<div class="sticky top-0 z-30 border-b border-border bg-surface/95 backdrop-blur-xs">
+		<div class="sticky top-[5.25rem] z-10 border-b border-border bg-surface/95 backdrop-blur-xs">
 			<div class="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-2.5">
 				<div class="flex items-center gap-2">
 					<span
@@ -261,7 +302,7 @@
 				{/if}
 			</div>
 
-			<!-- En-tête profil centré (TOUJOURS visible en direct pour tester typo/couleurs) -->
+			<!-- En-tête profil centré -->
 			<div class="relative px-6 pb-6 text-center sm:px-10">
 				<div class="-mt-12 mb-3 flex justify-center">
 					{#if display.avatarUrl.trim() && !avatarError}
@@ -312,8 +353,8 @@
 				{#if !isEditing}
 					<div class="mt-4 flex items-center justify-center gap-6 text-xs text-text-muted">
 						<span>
-							<strong class="text-text">{postsStore.items.length}</strong>
-							{postsStore.items.length > 1 ? 'publications' : 'publication'}
+							<strong class="text-text">{ownPosts.length}</strong>
+							{ownPosts.length > 1 ? 'publications' : 'publication'}
 						</span>
 						<span>
 							<strong class="text-text">{followersCount}</strong> abonnés
@@ -346,7 +387,7 @@
 						{/if}
 					</div>
 				{:else}
-					<!-- Panneau de personnalisation & infos juste sous l'aperçu en direct -->
+					<!-- Panneau de personnalisation & infos -->
 					<div class="mx-auto mt-6 max-w-xl space-y-4 border-t border-border pt-5 text-left">
 						<div class="space-y-3.5 rounded-lg border border-border bg-background/70 p-4">
 							<p class="text-[11px] font-bold uppercase tracking-wider text-text-muted">
@@ -550,7 +591,7 @@
 				>
 					{#each [
 						{ id: 'about', label: 'About me' },
-						{ id: 'blog', label: `Blog (${postsStore.items.length})` },
+						{ id: 'blog', label: `Blog (${ownPosts.length})` },
 						{ id: 'cv', label: 'CV' }
 					] as tab, i}
 						<button
@@ -674,7 +715,7 @@
 												class="rounded px-2 py-1 text-text hover:bg-surface"
 												title="Liste à puces"
 											>
-												• Liste
+												- Liste
 											</button>
 											<button
 												type="button"
@@ -828,7 +869,7 @@
 								</p>
 							{/if}
 
-							<!-- Projet mis en avant (affiché uniquement s'il existe) -->
+							<!-- Projet mis en avant -->
 							{#if display.about.featuredProject && display.about.featuredProject.title.trim()}
 								<div class="rounded-lg border border-border bg-background/60 p-5">
 									<span
@@ -908,7 +949,8 @@
 							>
 								<p class="text-sm font-bold text-text">Aucune publication dans cette catégorie.</p>
 								<p class="mt-1 text-xs text-text-muted">
-									Utilise le bouton + en bas à droite pour publier une note ou un article.
+									Utilise le bouton « + Créer » dans la barre du haut pour publier une note ou un
+									article.
 								</p>
 							</div>
 						{:else}
@@ -932,7 +974,9 @@
 							</h2>
 
 							{#if isEditing}
-								<div class="mb-4 grid gap-2 rounded-lg border border-border bg-background/60 p-3 sm:grid-cols-2">
+								<div
+									class="mb-4 grid gap-2 rounded-lg border border-border bg-background/60 p-3 sm:grid-cols-2"
+								>
 									<input
 										type="text"
 										bind:value={newEdu.title}
@@ -999,7 +1043,9 @@
 							</h2>
 
 							{#if isEditing}
-								<div class="mb-4 grid gap-2 rounded-lg border border-border bg-background/60 p-3 sm:grid-cols-2">
+								<div
+									class="mb-4 grid gap-2 rounded-lg border border-border bg-background/60 p-3 sm:grid-cols-2"
+								>
 									<input
 										type="text"
 										bind:value={newExp.title}
@@ -1110,4 +1156,34 @@
 			</div>
 		</div>
 	</main>
+
+	{#if showLeaveWarning}
+		<div class="fixed inset-0 z-50 flex items-center justify-center bg-text/40 p-4">
+			<div class="w-full max-w-sm rounded-xl border border-border bg-surface p-5 shadow-xl">
+				<h3 class="text-sm font-bold text-text">Modifications non enregistrées</h3>
+				<p class="mt-1.5 text-xs leading-relaxed text-text-muted">
+					Si tu quittes maintenant, tes changements sur ton profil seront perdus.
+				</p>
+				<div class="mt-4 flex justify-end gap-2">
+					<button
+						type="button"
+						onclick={() => {
+							showLeaveWarning = false;
+							pendingPath = null;
+						}}
+						class="rounded-md border border-border bg-background px-3 py-1.5 text-xs font-bold text-text hover:border-text"
+					>
+						Continuer l'édition
+					</button>
+					<button
+						type="button"
+						onclick={confirmLeave}
+						class="rounded-md bg-error px-3 py-1.5 text-xs font-bold text-surface hover:opacity-90"
+					>
+						Quitter sans enregistrer
+					</button>
+				</div>
+			</div>
+		</div>
+	{/if}
 </div>
