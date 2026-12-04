@@ -1,6 +1,8 @@
+<!--UNITILISEE POUR LE MOMENT-->
+
 <script lang="ts">
 	import { page } from '$app/state';
-	import QuickNoteModal from './QuickNoteModal.svelte';
+	import QuickNoteModal from '../../lib/components/QuickNoteModal.svelte';
 	import { postsStore } from '#lib/posts.svelte';
 
 	let menuOpen = $state(false);
