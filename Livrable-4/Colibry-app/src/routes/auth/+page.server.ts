@@ -71,13 +71,14 @@ export const actions: Actions = {
                 return fail(400, { message: 'Complétez les informations obligatoires du profil étudiant.' });
             }
         } else if (role === 'company') {
-            profile = {
-                companyName: parseEntry(formData.get('companyName'))
-            };
+            const companyName = parseEntry(formData.get('companyName'));
+            const companyId = parseEntry(formData.get('companyId'));
 
-            if (!profile.companyName) {
-                return fail(400, { message: 'Le nom de l’entreprise est obligatoire.' });
+            if (!companyName || !companyId) {
+                return fail(400, { message: 'Enter the company name and identification code.' });
             }
+
+            profile = { companyName, companyId };
         } else {
             return fail(400, { message: 'Choisissez un type de compte valide.' });
         }
