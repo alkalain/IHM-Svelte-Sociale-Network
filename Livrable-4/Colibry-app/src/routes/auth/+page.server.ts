@@ -18,6 +18,8 @@ export const load: PageServerLoad = ({ locals }) => {
 export const actions: Actions = {
     signInEmail: async ({ request }) => {
         const formData = await request.formData();
+        const firstName = parseEntry(formData.get('firstName'));
+        const lastName = parseEntry(formData.get('lastName'));
 
         try {
             await auth.api.signInEmail({
@@ -43,6 +45,17 @@ export const actions: Actions = {
 
         const role = parseEntry(formData.get('role'));
 
+        const firstName = parseEntry(formData.get('firstName'));
+        const lastName = parseEntry(formData.get('lastName'));
+
+        const name =
+            role === 'student'
+                ? `${firstName} ${lastName}`.trim()
+                : parseEntry(formData.get('name'));
+
+        if (!name) {
+            return fail(400, { message: 'Le prénom et le nom sont obligatoires.' });
+        }
         let profile: StudentProfile | CompanyProfile;
 
         if (role === 'student') {
