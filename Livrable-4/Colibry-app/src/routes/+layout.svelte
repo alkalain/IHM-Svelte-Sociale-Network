@@ -1,6 +1,5 @@
 <script lang="ts">
 	import Navbar from '#lib/components/Navbar.svelte';
-	import DemoLinks from './demo/DemoLinks.svelte';
 	import './layout.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
@@ -15,4 +14,4 @@
 <Navbar />
 
 {@render children()}
-<DemoLinks />
+
