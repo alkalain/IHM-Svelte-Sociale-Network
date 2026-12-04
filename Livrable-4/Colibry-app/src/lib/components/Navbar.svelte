@@ -1,5 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import QuickNoteModal from './QuickNoteModal.svelte';
+	import { postsStore } from '#lib/posts.svelte';
+	import { notificationsStore } from '#lib/notifications.svelte';
 
 	const links = [
 		{
@@ -26,7 +29,19 @@
 	];
 
 	let menuOpen = $state(false);
+	let noteModalOpen = $state(false);
+
+	function openQuickNote() {
+		menuOpen = false;
+		noteModalOpen = true;
+	}
 </script>
+
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape') menuOpen = false;
+	}}
+/>
 
 <header class="sticky top-3 z-20 mx-3 mt-3">
 	<div
@@ -46,11 +61,13 @@
 		</div>
 
 		<nav class="flex items-center gap-1">
-			{#each links as link}
+			{#each links as link (link.href)}
 				<a
 					href={link.href}
 					aria-current={page.url.pathname === link.href ? 'page' : undefined}
-                    class="flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-text/60 transition hover:bg-accent/10 aria-[current=page]:bg-accent/15 aria-[current=page]:text-accent sm:px-4"				>
+                    class="relative flex items-center gap-2 rounded-full px-3 py-2 text-sm font-semibold text-text/60 transition hover:bg-accent/10 aria-[current=page]:bg-accent/15 aria-[current=page]:text-accent sm:px-4"
+				>
+				<span class="relative">
 					<svg
 						viewBox="0 0 24 24"
 						class="size-5 text-accent"
@@ -63,37 +80,83 @@
 					>
 						<path d={link.icon} />
 					</svg>
+					{#if link.href === '/notifications' && notificationsStore.unreadCount > 0}
+							<span
+								class="absolute -top-1.5 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-none font-bold text-surface"
+							>
+								{notificationsStore.unreadCount > 9 ? '9+' : notificationsStore.unreadCount}
+							</span>
+						{/if}
+					</span>
 					<span class="max-sm:sr-only">{link.label}</span>
 				</a>
 			{/each}
 
 			<div class="relative ml-2">
 				<button
+					type="button"
 					onclick={() => (menuOpen = !menuOpen)}
 					aria-expanded={menuOpen}
-                    class="rounded-full bg-primary px-4 py-2 text-sm font-bold text-white transition hover:bg-primary-hover sm:px-5"				>
-					+ Créer
+					aria-haspopup="menu"
+					class="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-bold text-surface shadow-sm transition hover:bg-primary-hover active:scale-95 sm:px-5"
+				>
+					<span class="inline-block transition-transform duration-200 {menuOpen ? 'rotate-45' : ''}"
+						>+</span
+					>
+					<span>Créer</span>
 				</button>
 
 				{#if menuOpen}
-					<ul class="absolute right-0 mt-2 w-48 rounded-2xl bg-white p-2 shadow-lg">
-						<li>
-							<a
-								href="/creer/note"
-								onclick={() => (menuOpen = false)}
-								class="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-secondary/30">Note</a
-							>
-						</li>
-						<li>
-							<a
-								href="/creer/blog"
-								onclick={() => (menuOpen = false)}
-								class="block rounded-xl px-3 py-2 text-sm font-semibold hover:bg-secondary/30">Blog</a
-							>
-						</li>
-					</ul>
+					<button
+						type="button"
+						aria-label="Fermer le menu"
+						onclick={() => (menuOpen = false)}
+						class="fixed inset-0 z-10 cursor-default"
+					></button>
+
+					<div
+						role="menu"
+						class="absolute right-0 z-20 mt-2 w-60 overflow-hidden rounded-2xl border border-border bg-surface p-1.5 shadow-lg"
+					>
+						<button
+							type="button"
+							role="menuitem"
+							onclick={openQuickNote}
+							class="flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left transition hover:bg-background"
+						>
+							<span class="text-sm font-bold text-accent">Note rapide</span>
+							<span class="text-xs text-text-muted">Une pensée, une image ou un lien</span>
+						</button>
+
+						<a
+							href="/post"
+							role="menuitem"
+							onclick={() => (menuOpen = false)}
+							class="flex w-full flex-col rounded-xl px-3.5 py-2.5 text-left transition hover:bg-background"
+						>
+							<span class="text-sm font-bold text-primary">Article</span>
+							<span class="text-xs text-text-muted">Format long avec mise en forme</span>
+						</a>
+					</div>
 				{/if}
 			</div>
 		</nav>
 	</div>
 </header>
+
+<QuickNoteModal
+	bind:open={noteModalOpen}
+	onPublished={() => postsStore.notify('Note publiée sur ton fil !', 'success')}
+/>
+
+{#if postsStore.toast}
+	<div
+		class="fixed bottom-6 left-6 z-50 flex items-center gap-2 rounded-xl border bg-surface px-4 py-2.5 text-sm font-bold shadow-lg {postsStore
+			.toast.variant === 'info'
+			? 'border-accent/35 text-accent'
+			: 'border-success/35 text-success'}"
+	>
+		<span>{postsStore.toast.variant === 'info' ? '●' : '✓'}</span>
+		<span>{postsStore.toast.message}</span>
+	</div>
+{/if}
