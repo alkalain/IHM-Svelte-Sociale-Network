@@ -45,7 +45,7 @@
 
 <header class="sticky top-3 z-20 mx-3 mt-3">
 	<div
-		class="flex items-center justify-between gap-2 rounded-3xl bg-secondary/30 px-3 py-3 shadow-sm sm:gap-4 sm:px-4"
+		class="flex items-center justify-between gap-2 rounded-3xl bg-secondary-lighter px-3 py-3 shadow-sm sm:gap-4 sm:px-4"
 	>
 		<div class="flex items-center gap-4">
 			<a href="/" class="text-lg font-extrabold tracking-tight text-text">Colibry</a>
