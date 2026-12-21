@@ -65,6 +65,12 @@ class CommentsStore {
 		this.save();
 	}
 
+	remove(id: string) {
+	// supprime le commentaire et ses réponses
+	this.items = this.items.filter((c) => c.id !== id && c.parentId !== id);
+	this.save();
+    }
+
 	private save() {
 		if (browser) {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(this.items));
