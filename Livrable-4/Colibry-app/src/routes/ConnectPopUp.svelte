@@ -1,5 +1,6 @@
 <script lang="ts">
     import { onMount } from 'svelte';
+    import { page } from '$app/state';
 
     let { isAuthenticated = false }: { isAuthenticated?: boolean } = $props();
     let visible = $state(false);
@@ -19,7 +20,7 @@
     });
 </script>
 
-{#if visible}
+{#if visible && page.route.id !== '/auth'}
     <aside class="fixed inset-x-4 bottom-4 z-1000 mx-auto flex w-[min(52rem,calc(100%-2rem))] items-center justify-between gap-6 rounded-2xl border border-border bg-surface px-6 py-5 text-text shadow-[0_0.75rem_2rem_rgb(0_0_0/18%)] max-[641px]:flex-col max-[641px]:items-stretch max-[641px]:gap-3" aria-label="Rejoindre Colibry">
         <div>
             <p class="mb-1 text-[0.75rem] font-bold tracking-[0.1em] text-accent uppercase">Bienvenue sur Colibry</p>
