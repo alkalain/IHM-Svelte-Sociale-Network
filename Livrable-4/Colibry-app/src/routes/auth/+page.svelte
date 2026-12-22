@@ -1,6 +1,11 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
     import type { ActionData, SubmitFunction } from './$types';
+    import CompanyRegistration from './CompanyRegistration.svelte';
+    import {
+        card, title, subtitle, choiceGrid, formClass, label, input, fieldsetClass, legend,
+        stepControls, buttonPrimary, buttonSecondary, backButton
+    } from './styles';
 
     type Step = 'choice' | 'role' | 'form';
     type Intent = 'signin' | 'register';
@@ -150,26 +155,6 @@
         role = 'company';
         goTo('form');
     }
-    // Classes Tailwind partagées
-    const card =
-        'rounded-[1.25rem] border border-border bg-surface p-[clamp(1.25rem,4vw,2rem)] shadow-[0_1rem_2.5rem_rgb(19_17_12/7%)]';
-    const title = 'm-0 font-sans text-[1.7rem] font-normal';
-    const subtitle = 'mt-1 mb-6 text-text-muted';
-    const choiceGrid = 'mt-5 grid grid-cols-[repeat(auto-fit,minmax(12rem,1fr))] gap-3';
-    const formClass = 'grid gap-3';
-    const label = 'text-[0.92rem] font-bold';
-    const input =
-        'min-h-[2.8rem] w-full rounded-[0.55rem] border border-border bg-white px-[0.8rem] py-[0.65rem] text-text [font:inherit] aria-invalid:border-error focus:border-accent focus:outline-3 focus:outline-accent/20';
-    const fieldsetClass = 'mx-0 my-3 grid gap-[0.65rem] rounded-xl border border-border p-4';
-    const legend = 'px-[0.4rem] text-[0.92rem] font-bold text-primary';
-    const stepControls = 'mt-4 flex justify-between gap-3';
-    const button =
-        'mt-2 min-h-[2.9rem] cursor-pointer rounded-[0.6rem] px-4 py-[0.7rem] font-bold transition-[background-color,translate] duration-150 ease-[ease] hover:-translate-y-px focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent';
-    const buttonPrimary = `${button} border-0 bg-primary text-white hover:bg-primary-hover`;
-    const buttonSecondary = `${button} border border-primary bg-transparent text-primary hover:bg-primary/8`;
-    const backButton =
-        'mb-4 cursor-pointer border-0 bg-transparent p-0 font-bold text-primary hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent';
-
     function errorProps(id: string) {
         return {
             'aria-invalid': errors[id] ? true : undefined,
@@ -577,72 +562,7 @@
                         </fieldset>
                     </form>
                 {:else}
-                    <form
-                        class={formClass}
-                        method="POST"
-                        action="?/signUpEmail"
-                        use:enhance={handleSubmit}
-                        novalidate
-                        oninput={clearError}
-                    >
-                        {@render requiredNote()}
-                        <input type="hidden" name="role" value="company" />
-
-                        {@render fieldLabel('company-contact', 'Nom du contact')}
-                        <input class={input}
-                            id="company-contact"
-                            {...errorProps('company-contact')}
-                            name="name"
-                            autocomplete="name"
-                            required
-                        />
-
-                        <fieldset class={fieldsetClass}>
-                            <legend class={legend}>Votre entreprise</legend>
-
-                            {@render fieldLabel('company-name', 'Nom de l’entreprise')}
-                            <input class={input}
-                                id="company-name"
-                                {...errorProps('company-name')}
-                                name="companyName"
-                                autocomplete="organization"
-                                required
-                            />
-
-                            {@render fieldLabel('company-id', 'Votre matricule')}
-                            <input class={input}
-                                id="company-id"
-                                {...errorProps('company-id')}
-                                name="companyId"
-                                type="text"
-                                autocomplete="off"
-                                required
-                            />
-                        </fieldset>
-
-                        {@render fieldLabel('company-email', 'Adresse e-mail')}
-                        <input class={input}
-                            id="company-email"
-                            {...errorProps('company-email')}
-                            name="email"
-                            type="email"
-                            autocomplete="email"
-                            required
-                        />
-
-                        {@render fieldLabel('company-password', 'Mot de passe')}
-                        <input class={input}
-                            id="company-password"
-                            {...errorProps('company-password')}
-                            name="password"
-                            type="password"
-                            autocomplete="new-password"
-                            minlength="8"
-                            required
-                        />
-
-                        <button class={buttonPrimary} type="submit">Créer mon compte</button>
-                    </form>
+                    <CompanyRegistration />
                 {/if}
             </section>
         {/if}

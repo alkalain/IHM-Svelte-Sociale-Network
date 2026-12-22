@@ -2,6 +2,8 @@ import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 import { APIError } from 'better-auth/api';
 import { auth } from '#lib/server/auth.ts';
+import { companies, teams } from '#lib/company.ts';
+import { isValidMatricule } from '#lib/server/matricule.ts';
 import type { StudentProfile, CompanyProfile } from '#lib/types.ts';
 
 const parseEntry = (value: FormDataEntryValue | null): string =>
@@ -16,6 +18,14 @@ export const load: PageServerLoad = ({ locals }) => {
 };
 
 export const actions: Actions = {
+    verifyMatricule: async ({ request }) => {
+        const formData = await request.formData();
+        if (!isValidMatricule(parseEntry(formData.get('companyId')))) {
+            return fail(400, { message: 'Ce matricule n’est pas reconnu.' });
+        }
+        return { verified: true };
+    },
+
     signInEmail: async ({ request }) => {
         const formData = await request.formData();
         const firstName = parseEntry(formData.get('firstName'));
@@ -48,13 +58,24 @@ export const actions: Actions = {
         const firstName = parseEntry(formData.get('firstName'));
         const lastName = parseEntry(formData.get('lastName'));
 
+        const email = parseEntry(formData.get('email')).toLowerCase();
         const name =
             role === 'student'
                 ? `${firstName} ${lastName}`.trim()
-                : parseEntry(formData.get('name'));
+                : email
+                        .split('@')[0]
+                        .split(/[._-]+/)
+                        .filter(Boolean)
+                        .map((part) => part[0].toUpperCase() + part.slice(1))
+                        .join(' ');
 
         if (!name) {
-            return fail(400, { message: 'Le prénom et le nom sont obligatoires.' });
+            return fail(400, {
+                message:
+                    role === 'student'
+                        ? 'Le prénom et le nom sont obligatoires.'
+                        : 'Saisissez une adresse e-mail valide.'
+            });
         }
         let profile: StudentProfile | CompanyProfile;
 
@@ -86,12 +107,30 @@ export const actions: Actions = {
         } else if (role === 'company') {
             const companyName = parseEntry(formData.get('companyName'));
             const companyId = parseEntry(formData.get('companyId'));
+            const team = parseEntry(formData.get('team'));
+            const invitedEmails = [
+                ...new Set(
+                    formData
+                        .getAll('invite')
+                        .map((value) => parseEntry(value).toLowerCase())
+                        .filter((value) => value && value !== email)
+                )
+            ];
 
-            if (!companyName || !companyId) {
-                return fail(400, { message: 'Enter the company name and identification code.' });
+            if (!companies.includes(companyName)) {
+                return fail(400, { message: 'Choisissez une entreprise dans la liste.' });
+            }
+            if (!isValidMatricule(companyId)) {
+                return fail(400, { message: 'Ce matricule n’est pas reconnu.' });
+            }
+            if (!teams.includes(team)) {
+                return fail(400, { message: 'Choisissez une équipe dans la liste.' });
+            }
+            if (invitedEmails.some((value) => !/^[^\s@]+@[^\s@]+$/.test(value))) {
+                return fail(400, { message: 'Une adresse e-mail invitée est invalide.' });
             }
 
-            profile = { companyName, companyId };
+            profile = { companyName, companyId, team, invitedEmails };
         } else {
             return fail(400, { message: 'Choisissez un type de compte valide.' });
         }
@@ -99,8 +138,8 @@ export const actions: Actions = {
         try {
             await auth.api.signUpEmail({
                 body: {
-                    name: parseEntry(formData.get('name')),
-                    email: parseEntry(formData.get('email')),
+                    name,
+                    email,
                     password: parseEntry(formData.get('password')),
                     role,
                     profile: JSON.stringify(profile),

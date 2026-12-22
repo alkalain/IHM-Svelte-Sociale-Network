@@ -19,6 +19,8 @@ export interface StudentProfile {
 export interface CompanyProfile {
     companyName: string;
     companyId?: string;
+    team?: string;
+    invitedEmails?: string[];
 }
 
 interface UserBase {
