@@ -5,7 +5,19 @@
     type Step = 'choice' | 'role' | 'form';
     type Intent = 'signin' | 'register';
     type Role = 'student' | 'company';
-    type StudentStep = 1 | 2 | 3;
+    type StudentStep = 1 | 2 | 3 | 4;
+
+    const opportunityTypes = ['Stage', 'Alternance', 'CDD', 'CDI', 'VIE'];
+    const months = [
+        'Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin',
+        'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'
+    ];
+    const defaultInterests = [
+        'Développement web', 'Data et IA', 'Design', 'Marketing', 'Communication',
+        'Finance', 'Entrepreneuriat', 'Ingénierie', 'Santé', 'Développement durable'
+    ];
+    const today = new Date();
+    const years = Array.from({ length: 6 }, (_, i) => String(today.getFullYear() + i));
 
     let { form }: { form: ActionData } = $props();
 
@@ -14,6 +26,49 @@
     let role = $state<Role>('student');
     let studentStep = $state<StudentStep>(1);
     let studentForm: HTMLFormElement | undefined;
+    let startMonth = $state('');
+    let startYear = $state('');
+    let interests = $state<string[]>([]);
+    let interestOptions = $state([...defaultInterests]);
+    let newInterest = $state('');
+    let interestMessage = $state('');
+
+    // Compare sans tenir compte des majuscules, accents, espaces et tirets
+    const normalize = (text: string) =>
+        text
+            .normalize('NFD')
+            .replace(/\p{Diacritic}/gu, '')
+            .toLowerCase()
+            .replace(/[\s-]+/g, '');
+
+    function addInterest() {
+        const messages: string[] = [];
+
+        // La virgule sépare les centres d'intérêt à l'enregistrement
+        for (const part of newInterest.split(',')) {
+            const value = part.trim().replace(/\s+/g, ' ');
+            if (!normalize(value)) continue;
+
+            const existing = interestOptions.find((option) => normalize(option) === normalize(value));
+            const interest = existing ?? value;
+
+            if (!existing) interestOptions.push(interest);
+            if (!interests.includes(interest)) interests.push(interest);
+
+            messages.push(
+                existing
+                    ? `« ${interest} » est déjà dans la liste : il est sélectionné.`
+                    : `« ${interest} » a été ajouté et sélectionné.`
+            );
+        }
+
+        interestMessage = messages.join(' ');
+        newInterest = '';
+    }
+
+    // Pour l'année en cours, les mois déjà passés ne sont pas proposés
+    const isPastMonth = (index: number) =>
+        startYear === years[0] && index < today.getMonth();
     // Messages d'erreur, indexés par l'id du champ
     let errors = $state<Record<string, string>>({});
 
@@ -49,7 +104,7 @@
 
     const handleSubmit: SubmitFunction = ({ formElement, cancel }) => {
         // La touche Entrée avant la dernière étape équivaut au bouton « Suivant »
-        if (formElement === studentForm && studentStep < 3) {
+        if (formElement === studentForm && studentStep < 4) {
             cancel();
             nextStudentStep();
         } else if (!validate(formElement)) {
@@ -68,19 +123,26 @@
         const current = studentForm.querySelector(`[data-step="${studentStep}"]`);
         if (!current || !validate(current)) return;
 
-        if (studentStep === 1) studentStep = 2;
-        else if (studentStep === 2) studentStep = 3;
+        // Ne pas perdre un centre d'intérêt saisi mais pas encore ajouté
+        if (studentStep === 3) addInterest();
+
+        if (studentStep < 4) studentStep = (studentStep + 1) as StudentStep;
     }
 
     function previousStudentStep() {
         errors = {};
-        if (studentStep === 3) studentStep = 2;
-        else if (studentStep === 2) studentStep = 1;
+        if (studentStep > 1) studentStep = (studentStep - 1) as StudentStep;
     }
 
     function startStudentRegistration() {
         role = 'student';
         studentStep = 1;
+        startMonth = '';
+        startYear = '';
+        interests = [];
+        interestOptions = [...defaultInterests];
+        newInterest = '';
+        interestMessage = '';
         goTo('form');
     }
 
@@ -260,11 +322,11 @@
                         {@render requiredNote()}
                         <input type="hidden" name="role" value="student" />
 
-                        <p class="m-0 font-bold">Étape {studentStep} sur 3</p>
+                        <p class="m-0 font-bold">Étape {studentStep} sur 4</p>
                         <progress
                             class="w-full accent-primary"
                             value={studentStep}
-                            max="3"
+                            max="4"
                             aria-label="Progression de l’inscription"
                         ></progress>
 
@@ -372,30 +434,105 @@
                             <legend class={legend}>Vos objectifs</legend>
 
                             {@render fieldLabel('opportunity-type', 'Type d’opportunité recherché')}
-                            <input class={input}
+                            <select class={input}
                                 id="opportunity-type"
                                 {...errorProps('opportunity-type')}
                                 name="opportunityType"
-                                placeholder="Stage, alternance…"
                                 required={studentStep === 3}
-                            />
+                            >
+                                <option value="" disabled selected>Choisir un type</option>
+                                {#each opportunityTypes as type (type)}
+                                    <option value={type}>{type}</option>
+                                {/each}
+                            </select>
 
-                            {@render fieldLabel('opportunity-period', 'Période recherchée')}
-                            <input class={input}
-                                id="opportunity-period"
-                                {...errorProps('opportunity-period')}
-                                name="opportunityPeriod"
-                                placeholder="Ex. printemps 2027"
+                            {@render fieldLabel('start-month', 'Mois de début')}
+                            <select class={input}
+                                id="start-month"
+                                {...errorProps('start-month')}
+                                bind:value={startMonth}
                                 required={studentStep === 3}
-                            />
+                            >
+                                <option value="" disabled>Choisir un mois</option>
+                                {#each months as month, index (month)}
+                                    <option value={month} disabled={isPastMonth(index)}>{month}</option>
+                                {/each}
+                            </select>
 
-                            {@render fieldLabel('interests', 'Centres d’intérêt', false)}
-                            <input class={input}
-                                id="interests"
-                                {...errorProps('interests')}
-                                name="interests"
-                                placeholder="Séparez-les par des virgules"
-                            />
+                            {@render fieldLabel('start-year', 'Année de début')}
+                            <select class={input}
+                                id="start-year"
+                                {...errorProps('start-year')}
+                                bind:value={startYear}
+                                onchange={() => {
+                                    if (isPastMonth(months.indexOf(startMonth))) startMonth = '';
+                                }}
+                                required={studentStep === 3}
+                            >
+                                <option value="" disabled>Choisir une année</option>
+                                {#each years as year (year)}
+                                    <option value={year}>{year}</option>
+                                {/each}
+                            </select>
+                            <input type="hidden" name="opportunityPeriod" value="{startMonth} {startYear}" />
+
+                            <fieldset class={fieldsetClass}>
+                                <legend class={legend}>Centres d’intérêt</legend>
+                                <div class="flex flex-wrap gap-2">
+                                    {#each interestOptions as interest (interest)}
+                                        <label class="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-white px-3 py-1 text-sm has-checked:border-primary has-checked:bg-primary/8">
+                                            <input
+                                                class="rounded border-border text-primary focus:ring-accent"
+                                                type="checkbox"
+                                                value={interest}
+                                                bind:group={interests}
+                                            />
+                                            {interest}
+                                        </label>
+                                    {/each}
+                                </div>
+
+                                <label class={label} for="new-interest">Ajouter un centre d’intérêt</label>
+                                <div class="flex gap-2">
+                                    <input
+                                        class={input}
+                                        id="new-interest"
+                                        maxlength="40"
+                                        bind:value={newInterest}
+                                        onkeydown={(event) => {
+                                            if (event.key !== 'Enter') return;
+                                            event.preventDefault();
+                                            addInterest();
+                                        }}
+                                    />
+                                    <button class="{buttonSecondary} mt-0!" type="button" onclick={addInterest}>
+                                        Ajouter
+                                    </button>
+                                </div>
+                                <p class="m-0 text-sm text-text-muted" aria-live="polite">{interestMessage}</p>
+                            </fieldset>
+                            <input type="hidden" name="interests" value={interests.join(', ')} />
+
+                            <div class={stepControls}>
+                                <button
+                                    class={buttonSecondary}
+                                    type="button"
+                                    onclick={previousStudentStep}
+                                >
+                                    Précédent
+                                </button>
+                                <button
+                                    class={buttonPrimary}
+                                    type="button"
+                                    onclick={nextStudentStep}
+                                >
+                                    Suivant
+                                </button>
+                            </div>
+                        </fieldset>
+
+                        <fieldset class={fieldsetClass} data-step="4" hidden={studentStep !== 4}>
+                            <legend class={legend}>Votre présentation</legend>
 
                             {@render fieldLabel('introduction', 'Brève présentation')}
                             <textarea class={input}
@@ -404,7 +541,7 @@
                                 name="introduction"
                                 rows="3"
                                 maxlength="500"
-                                required={studentStep === 3}
+                                required={studentStep === 4}
                             ></textarea>
 
                             <div class={stepControls}>
