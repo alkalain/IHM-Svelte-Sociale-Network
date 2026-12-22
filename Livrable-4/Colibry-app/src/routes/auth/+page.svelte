@@ -5,7 +5,7 @@
     type Step = 'choice' | 'role' | 'form';
     type Intent = 'signin' | 'register';
     type Role = 'student' | 'company';
-    type StudentStep = 1 | 2 | 3 | 4;
+    type StudentStep = 1 | 2 | 3 | 4 | 5;
 
     const opportunityTypes = ['Stage', 'Alternance', 'CDD', 'CDI', 'VIE'];
     const months = [
@@ -52,8 +52,8 @@
             const existing = interestOptions.find((option) => normalize(option) === normalize(value));
             const interest = existing ?? value;
 
-            if (!existing) interestOptions.push(interest);
-            if (!interests.includes(interest)) interests.push(interest);
+            if (!existing) interestOptions = [...interestOptions, interest];
+            if (!interests.includes(interest)) interests = [...interests, interest];
 
             messages.push(
                 existing
@@ -104,7 +104,7 @@
 
     const handleSubmit: SubmitFunction = ({ formElement, cancel }) => {
         // La touche Entrée avant la dernière étape équivaut au bouton « Suivant »
-        if (formElement === studentForm && studentStep < 4) {
+        if (formElement === studentForm && studentStep < 5) {
             cancel();
             nextStudentStep();
         } else if (!validate(formElement)) {
@@ -124,9 +124,9 @@
         if (!current || !validate(current)) return;
 
         // Ne pas perdre un centre d'intérêt saisi mais pas encore ajouté
-        if (studentStep === 3) addInterest();
+        if (studentStep === 4) addInterest();
 
-        if (studentStep < 4) studentStep = (studentStep + 1) as StudentStep;
+        if (studentStep < 5) studentStep = (studentStep + 1) as StudentStep;
     }
 
     function previousStudentStep() {
@@ -322,11 +322,11 @@
                         {@render requiredNote()}
                         <input type="hidden" name="role" value="student" />
 
-                        <p class="m-0 font-bold">Étape {studentStep} sur 4</p>
+                        <p class="m-0 font-bold">Étape {studentStep} sur 5</p>
                         <progress
                             class="w-full accent-primary"
                             value={studentStep}
-                            max="4"
+                            max="5"
                             aria-label="Progression de l’inscription"
                         ></progress>
 
@@ -476,41 +476,59 @@
                             </select>
                             <input type="hidden" name="opportunityPeriod" value="{startMonth} {startYear}" />
 
-                            <fieldset class={fieldsetClass}>
-                                <legend class={legend}>Centres d’intérêt</legend>
-                                <div class="flex flex-wrap gap-2">
-                                    {#each interestOptions as interest (interest)}
-                                        <label class="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-white px-3 py-1 text-sm has-checked:border-primary has-checked:bg-primary/8">
-                                            <input
-                                                class="rounded border-border text-primary focus:ring-accent"
-                                                type="checkbox"
-                                                value={interest}
-                                                bind:group={interests}
-                                            />
-                                            {interest}
-                                        </label>
-                                    {/each}
-                                </div>
+                            <div class={stepControls}>
+                                <button
+                                    class={buttonSecondary}
+                                    type="button"
+                                    onclick={previousStudentStep}
+                                >
+                                    Précédent
+                                </button>
+                                <button
+                                    class={buttonPrimary}
+                                    type="button"
+                                    onclick={nextStudentStep}
+                                >
+                                    Suivant
+                                </button>
+                            </div>
+                        </fieldset>
 
-                                <label class={label} for="new-interest">Ajouter un centre d’intérêt</label>
-                                <div class="flex gap-2">
-                                    <input
-                                        class={input}
-                                        id="new-interest"
-                                        maxlength="40"
-                                        bind:value={newInterest}
-                                        onkeydown={(event) => {
-                                            if (event.key !== 'Enter') return;
-                                            event.preventDefault();
-                                            addInterest();
-                                        }}
-                                    />
-                                    <button class="{buttonSecondary} mt-0!" type="button" onclick={addInterest}>
-                                        Ajouter
-                                    </button>
-                                </div>
-                                <p class="m-0 text-sm text-text-muted" aria-live="polite">{interestMessage}</p>
-                            </fieldset>
+                        <fieldset class={fieldsetClass} data-step="4" hidden={studentStep !== 4}>
+                            <legend class={legend}>Centres d’intérêt</legend>
+
+                            <div class="flex flex-wrap gap-2">
+                                {#each interestOptions as interest (interest)}
+                                    <label class="flex cursor-pointer items-center gap-2 rounded-full border border-border bg-white px-3 py-1 text-sm has-checked:border-primary has-checked:bg-primary/8">
+                                        <input
+                                            class="rounded border-border text-primary focus:ring-accent"
+                                            type="checkbox"
+                                            value={interest}
+                                            bind:group={interests}
+                                        />
+                                        {interest}
+                                    </label>
+                                {/each}
+                            </div>
+
+                            <label class={label} for="new-interest">Ajouter un centre d’intérêt</label>
+                            <div class="flex gap-2">
+                                <input
+                                    class={input}
+                                    id="new-interest"
+                                    maxlength="40"
+                                    bind:value={newInterest}
+                                    onkeydown={(event) => {
+                                        if (event.key !== 'Enter') return;
+                                        event.preventDefault();
+                                        addInterest();
+                                    }}
+                                />
+                                <button class="{buttonSecondary} mt-0!" type="button" onclick={addInterest}>
+                                    Ajouter
+                                </button>
+                            </div>
+                            <p class="m-0 text-sm text-text-muted" aria-live="polite">{interestMessage}</p>
                             <input type="hidden" name="interests" value={interests.join(', ')} />
 
                             <div class={stepControls}>
@@ -531,7 +549,7 @@
                             </div>
                         </fieldset>
 
-                        <fieldset class={fieldsetClass} data-step="4" hidden={studentStep !== 4}>
+                        <fieldset class={fieldsetClass} data-step="5" hidden={studentStep !== 5}>
                             <legend class={legend}>Votre présentation</legend>
 
                             {@render fieldLabel('introduction', 'Brève présentation')}
@@ -541,7 +559,7 @@
                                 name="introduction"
                                 rows="3"
                                 maxlength="500"
-                                required={studentStep === 4}
+                                required={studentStep === 5}
                             ></textarea>
 
                             <div class={stepControls}>
