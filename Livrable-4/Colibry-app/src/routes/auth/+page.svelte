@@ -1,6 +1,6 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
-    import type { ActionData } from './$types';
+    import type { ActionData, SubmitFunction } from './$types';
 
     type Step = 'choice' | 'role' | 'form';
     type Intent = 'signin' | 'register';
@@ -14,25 +14,66 @@
     let role = $state<Role>('student');
     let studentStep = $state<StudentStep>(1);
     let studentForm: HTMLFormElement | undefined;
+    // Messages d'erreur, indexés par l'id du champ
+    let errors = $state<Record<string, string>>({});
+
+    type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+    function errorMessage(field: Field) {
+        const { validity } = field;
+        if (validity.valueMissing) {
+            return field instanceof HTMLSelectElement
+                ? 'Veuillez choisir une option.'
+                : 'Ce champ est obligatoire.';
+        }
+        if (validity.typeMismatch) return 'Saisissez une adresse e-mail valide.';
+        if (validity.tooShort) return 'Saisissez au moins 8 caractères.';
+        return field.validationMessage;
+    }
+
+    // Affiche les erreurs des champs et place le curseur sur le premier champ invalide
+    function validate(container: Element) {
+        const fields = [...container.querySelectorAll<Field>('input, select, textarea')];
+        const invalid = fields.filter((field) => field.willValidate && !field.validity.valid);
+
+        errors = Object.fromEntries(invalid.map((field) => [field.id, errorMessage(field)]));
+        invalid[0]?.focus();
+        return invalid.length === 0;
+    }
+
+    // Efface l'erreur dès que le champ est corrigé
+    function clearError(event: Event) {
+        const field = event.target as Field;
+        if (errors[field.id] && field.validity.valid) delete errors[field.id];
+    }
+
+    const handleSubmit: SubmitFunction = ({ formElement, cancel }) => {
+        // La touche Entrée avant la dernière étape équivaut au bouton « Suivant »
+        if (formElement === studentForm && studentStep < 3) {
+            cancel();
+            nextStudentStep();
+        } else if (!validate(formElement)) {
+            cancel();
+        }
+    };
+
+    function goTo(next: Step) {
+        errors = {};
+        step = next;
+    }
 
     function nextStudentStep() {
         if (!studentForm) return;
 
-        const controls = studentForm.querySelectorAll<
-            HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
-        >(
-            `[data-step="${studentStep}"] input, [data-step="${studentStep}"] select, [data-step="${studentStep}"] textarea`
-        );
-
-        for (const control of controls) {
-            if (!control.reportValidity()) return;
-        }
+        const current = studentForm.querySelector(`[data-step="${studentStep}"]`);
+        if (!current || !validate(current)) return;
 
         if (studentStep === 1) studentStep = 2;
         else if (studentStep === 2) studentStep = 3;
     }
 
     function previousStudentStep() {
+        errors = {};
         if (studentStep === 3) studentStep = 2;
         else if (studentStep === 2) studentStep = 1;
     }
@@ -40,12 +81,12 @@
     function startStudentRegistration() {
         role = 'student';
         studentStep = 1;
-        step = 'form';
+        goTo('form');
     }
 
     function startCompanyRegistration() {
         role = 'company';
-        step = 'form';
+        goTo('form');
     }
     // Classes Tailwind partagées
     const card =
@@ -56,7 +97,7 @@
     const formClass = 'grid gap-3';
     const label = 'text-[0.92rem] font-bold';
     const input =
-        'min-h-[2.8rem] w-full rounded-[0.55rem] border border-border bg-white px-[0.8rem] py-[0.65rem] text-text [font:inherit] focus:border-accent focus:outline-3 focus:outline-accent/20';
+        'min-h-[2.8rem] w-full rounded-[0.55rem] border border-border bg-white px-[0.8rem] py-[0.65rem] text-text [font:inherit] aria-invalid:border-error focus:border-accent focus:outline-3 focus:outline-accent/20';
     const fieldsetClass = 'mx-0 my-3 grid gap-[0.65rem] rounded-xl border border-border p-4';
     const legend = 'px-[0.4rem] text-[0.92rem] font-bold text-primary';
     const stepControls = 'mt-4 flex justify-between gap-3';
@@ -66,12 +107,35 @@
     const buttonSecondary = `${button} border border-primary bg-transparent text-primary hover:bg-primary/8`;
     const backButton =
         'mb-4 cursor-pointer border-0 bg-transparent p-0 font-bold text-primary hover:underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-accent';
+
+    function errorProps(id: string) {
+        return {
+            'aria-invalid': errors[id] ? true : undefined,
+            'aria-describedby': errors[id] ? `${id}-error` : undefined
+        };
+    }
 </script>
 
 <svelte:head>
     <title>Connexion | Colibry</title>
     <meta name="description" content="Connectez-vous ou créez votre compte Colibry." />
 </svelte:head>
+
+{#snippet fieldLabel(id: string, text: string, required = true)}
+    <label class={label} for={id}>
+        {text}
+        {#if required}<span class="text-error" aria-hidden="true">*</span>{/if}
+    </label>
+    {#if errors[id]}
+        <p id="{id}-error" class="m-0 text-sm text-error">{errors[id]}</p>
+    {/if}
+{/snippet}
+
+{#snippet requiredNote()}
+    <p class="m-0 text-sm text-text-muted">
+        <span class="text-error" aria-hidden="true">*</span> Champ obligatoire
+    </p>
+{/snippet}
 
 <main class="mx-auto grid w-[min(1120px,calc(100%-2rem))] grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] items-start gap-[clamp(2rem,6vw,5rem)] py-[clamp(2rem,7vw,5rem)] max-[761px]:grid-cols-1">
     <header class="sticky top-8 max-w-md py-4 max-[761px]:static max-[761px]:pb-0">
@@ -96,7 +160,7 @@
                         type="button"
                         onclick={() => {
                             intent = 'signin';
-                            step = 'form';
+                            goTo('form');
                         }}
                     >
                         Se connecter
@@ -107,7 +171,7 @@
                         type="button"
                         onclick={() => {
                             intent = 'register';
-                            step = 'role';
+                            goTo('role');
                         }}
                     >
                         Créer un compte
@@ -116,7 +180,7 @@
             </section>
         {:else if step === 'role'}
             <section class={card} aria-labelledby="role-title">
-                <button class={backButton} type="button" onclick={() => (step = 'choice')}>
+                <button class={backButton} type="button" onclick={() => goTo('choice')}>
                     ← Retour
                 </button>
 
@@ -134,26 +198,36 @@
             </section>
         {:else if intent === 'signin'}
             <section class={card} aria-labelledby="login-title">
-                <button class={backButton} type="button" onclick={() => (step = 'choice')}>
+                <button class={backButton} type="button" onclick={() => goTo('choice')}>
                     ← Retour
                 </button>
 
                 <h2 id="login-title" class={title}>Connexion</h2>
                 <p class={subtitle}>Heureux de vous revoir.</p>
 
-                <form class={formClass} method="POST" action="?/signInEmail" use:enhance>
-                    <label class={label} for="login-email">Adresse e-mail</label>
+                <form
+                    class={formClass}
+                    method="POST"
+                    action="?/signInEmail"
+                    use:enhance={handleSubmit}
+                    novalidate
+                    oninput={clearError}
+                >
+                    {@render requiredNote()}
+                    {@render fieldLabel('login-email', 'Adresse e-mail')}
                     <input class={input}
                         id="login-email"
+                        {...errorProps('login-email')}
                         name="email"
                         type="email"
                         autocomplete="email"
                         required
                     />
 
-                    <label class={label} for="login-password">Mot de passe</label>
+                    {@render fieldLabel('login-password', 'Mot de passe')}
                     <input class={input}
                         id="login-password"
+                        {...errorProps('login-password')}
                         name="password"
                         type="password"
                         autocomplete="current-password"
@@ -165,7 +239,7 @@
             </section>
         {:else}
             <section class={card} aria-labelledby="register-title">
-                <button class={backButton} type="button" onclick={() => (step = 'role')}>
+                <button class={backButton} type="button" onclick={() => goTo('role')}>
                     ← Changer de profil
                 </button>
 
@@ -174,12 +248,16 @@
                 </h2>
 
                 {#if role === 'student'}
-                    <form class={formClass}
+                    <form
+                        class={formClass}
                         method="POST"
                         action="?/signUpEmail"
-                        use:enhance
+                        use:enhance={handleSubmit}
+                        novalidate
+                        oninput={clearError}
                         bind:this={studentForm}
                     >
+                        {@render requiredNote()}
                         <input type="hidden" name="role" value="student" />
 
                         <p class="m-0 font-bold">Étape {studentStep} sur 3</p>
@@ -193,34 +271,38 @@
                         <fieldset class={fieldsetClass} data-step="1" hidden={studentStep !== 1}>
                             <legend class={legend}>Vos identifiants</legend>
 
-                            <label class={label} for="student-first-name">Prénom</label>
+                            {@render fieldLabel('student-first-name', 'Prénom')}
                             <input class={input}
                                 id="student-first-name"
+                                {...errorProps('student-first-name')}
                                 name="firstName"
                                 autocomplete="given-name"
                                 required={studentStep === 1}
                             />
 
-                            <label class={label} for="student-last-name">Nom</label>
+                            {@render fieldLabel('student-last-name', 'Nom')}
                             <input class={input}
                                 id="student-last-name"
+                                {...errorProps('student-last-name')}
                                 name="lastName"
                                 autocomplete="family-name"
                                 required={studentStep === 1}
                             />
 
-                            <label class={label} for="student-email">Adresse e-mail</label>
+                            {@render fieldLabel('student-email', 'Adresse e-mail')}
                             <input class={input}
                                 id="student-email"
+                                {...errorProps('student-email')}
                                 name="email"
                                 type="email"
                                 autocomplete="email"
                                 required={studentStep === 1}
                             />
 
-                            <label class={label} for="student-password">Mot de passe</label>
+                            {@render fieldLabel('student-password', 'Mot de passe')}
                             <input class={input}
                                 id="student-password"
+                                {...errorProps('student-password')}
                                 name="password"
                                 type="password"
                                 autocomplete="new-password"
@@ -236,20 +318,22 @@
                         <fieldset class={fieldsetClass} data-step="2" hidden={studentStep !== 2}>
                             <legend class={legend}>Votre formation</legend>
 
-                            <label class={label} for="institution">Établissement</label>
+                            {@render fieldLabel('institution', 'Établissement')}
                             <input class={input}
                                 id="institution"
+                                {...errorProps('institution')}
                                 name="institution"
                                 required={studentStep === 2}
                             />
 
-                            <label class={label} for="education-level">Niveau d’études</label>
+                            {@render fieldLabel('education-level', 'Niveau d’études')}
                             <select class={input}
                                 id="education-level"
+                                {...errorProps('education-level')}
                                 name="educationLevel"
                                 required={studentStep === 2}
                             >
-                                <option value="" disabled>Choisir un niveau</option>
+                                <option value="" disabled selected>Choisir un niveau</option>
                                 <option value="Bac">Baccalauréat</option>
                                 <option value="Bac+2">Bac +2</option>
                                 <option value="Bac+3">Bac +3 / Licence</option>
@@ -258,9 +342,10 @@
                                 <option value="Autre">Autre</option>
                             </select>
 
-                            <label class={label} for="field-of-study">Filière</label>
+                            {@render fieldLabel('field-of-study', 'Filière')}
                             <input class={input}
                                 id="field-of-study"
+                                {...errorProps('field-of-study')}
                                 name="fieldOfStudy"
                                 required={studentStep === 2}
                             />
@@ -286,32 +371,36 @@
                         <fieldset class={fieldsetClass} data-step="3" hidden={studentStep !== 3}>
                             <legend class={legend}>Vos objectifs</legend>
 
-                            <label class={label} for="opportunity-type">Type d’opportunité recherché</label>
+                            {@render fieldLabel('opportunity-type', 'Type d’opportunité recherché')}
                             <input class={input}
                                 id="opportunity-type"
+                                {...errorProps('opportunity-type')}
                                 name="opportunityType"
                                 placeholder="Stage, alternance…"
                                 required={studentStep === 3}
                             />
 
-                            <label class={label} for="opportunity-period">Période recherchée</label>
+                            {@render fieldLabel('opportunity-period', 'Période recherchée')}
                             <input class={input}
                                 id="opportunity-period"
+                                {...errorProps('opportunity-period')}
                                 name="opportunityPeriod"
                                 placeholder="Ex. printemps 2027"
                                 required={studentStep === 3}
                             />
 
-                            <label class={label} for="interests">Centres d’intérêt</label>
+                            {@render fieldLabel('interests', 'Centres d’intérêt', false)}
                             <input class={input}
                                 id="interests"
+                                {...errorProps('interests')}
                                 name="interests"
                                 placeholder="Séparez-les par des virgules"
                             />
 
-                            <label class={label} for="introduction">Brève présentation</label>
+                            {@render fieldLabel('introduction', 'Brève présentation')}
                             <textarea class={input}
                                 id="introduction"
+                                {...errorProps('introduction')}
                                 name="introduction"
                                 rows="3"
                                 maxlength="500"
@@ -333,12 +422,21 @@
                         </fieldset>
                     </form>
                 {:else}
-                    <form class={formClass} method="POST" action="?/signUpEmail" use:enhance>
+                    <form
+                        class={formClass}
+                        method="POST"
+                        action="?/signUpEmail"
+                        use:enhance={handleSubmit}
+                        novalidate
+                        oninput={clearError}
+                    >
+                        {@render requiredNote()}
                         <input type="hidden" name="role" value="company" />
 
-                        <label class={label} for="company-contact">Nom du contact</label>
+                        {@render fieldLabel('company-contact', 'Nom du contact')}
                         <input class={input}
                             id="company-contact"
+                            {...errorProps('company-contact')}
                             name="name"
                             autocomplete="name"
                             required
@@ -347,17 +445,19 @@
                         <fieldset class={fieldsetClass}>
                             <legend class={legend}>Votre entreprise</legend>
 
-                            <label class={label} for="company-name">Nom de l’entreprise</label>
+                            {@render fieldLabel('company-name', 'Nom de l’entreprise')}
                             <input class={input}
                                 id="company-name"
+                                {...errorProps('company-name')}
                                 name="companyName"
                                 autocomplete="organization"
                                 required
                             />
 
-                            <label class={label} for="company-id">Votre matricule</label>
+                            {@render fieldLabel('company-id', 'Votre matricule')}
                             <input class={input}
                                 id="company-id"
+                                {...errorProps('company-id')}
                                 name="companyId"
                                 type="text"
                                 autocomplete="off"
@@ -365,18 +465,20 @@
                             />
                         </fieldset>
 
-                        <label class={label} for="company-email">Adresse e-mail</label>
+                        {@render fieldLabel('company-email', 'Adresse e-mail')}
                         <input class={input}
                             id="company-email"
+                            {...errorProps('company-email')}
                             name="email"
                             type="email"
                             autocomplete="email"
                             required
                         />
 
-                        <label class={label} for="company-password">Mot de passe</label>
+                        {@render fieldLabel('company-password', 'Mot de passe')}
                         <input class={input}
                             id="company-password"
+                            {...errorProps('company-password')}
                             name="password"
                             type="password"
                             autocomplete="new-password"
