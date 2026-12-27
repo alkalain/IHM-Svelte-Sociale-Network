@@ -9,7 +9,7 @@
         if (isAuthenticated) return;
 
         const showOnScroll = () => {
-            if (window.scrollY < 30) return;
+            if (window.scrollY < 3) return;
 
             visible = true;
             window.removeEventListener('scroll', showOnScroll);

@@ -27,6 +27,7 @@
     let interestOptions = $state([...defaultInterests]);
     let newInterest = $state('');
     let interestMessage = $state('');
+    let introduction = $state('');
 
     // Compare sans tenir compte des majuscules, accents, espaces et tirets
     const normalize = (text: string) =>
@@ -382,7 +383,7 @@
                 type="button"
                 onclick={nextStudentStep}
             >
-                Suivant
+                {interests.length || newInterest.trim() ? 'Suivant' : 'Passer'}
             </button>
         </div>
     </fieldset>
@@ -390,14 +391,14 @@
     <fieldset class={fieldsetClass} data-step="5" hidden={studentStep !== 5}>
         <legend class={legend}>Votre présentation</legend>
 
-        {@render fieldLabel('introduction', 'Brève présentation')}
+        {@render fieldLabel('introduction', 'Brève présentation', false)}
         <textarea class={input}
             id="introduction"
             {...errorProps('introduction')}
             name="introduction"
             rows="3"
             maxlength="500"
-            required={studentStep === 5}
+            bind:value={introduction}
         ></textarea>
 
         <div class={stepControls}>
@@ -409,7 +410,7 @@
                 Précédent
             </button>
             <button class={buttonPrimary} type="submit">
-                Créer mon compte
+                {introduction.trim() ? 'Créer mon compte' : 'Passer et créer mon compte'}
             </button>
         </div>
     </fieldset>

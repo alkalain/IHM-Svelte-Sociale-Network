@@ -110,8 +110,7 @@ function validateProfile(input: RegisterInput): string | null {
             input.profile.institution,
             input.profile.fieldOfStudy,
             input.profile.opportunityType,
-            input.profile.opportunityPeriod,
-            input.profile.introduction
+            input.profile.opportunityPeriod
         ];
 
         if (fields.some((field) => !field.trim())) {
@@ -202,8 +201,7 @@ export function createProfile(input: ProfileInput): Result<User> {
             input.profile.institution,
             input.profile.fieldOfStudy,
             input.profile.opportunityType,
-            input.profile.opportunityPeriod,
-            input.profile.introduction
+            input.profile.opportunityPeriod
         ];
 
         if (fields.some((field) => !field.trim())) {

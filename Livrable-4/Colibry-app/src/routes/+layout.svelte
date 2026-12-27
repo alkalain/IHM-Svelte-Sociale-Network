@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { untrack } from 'svelte';
     import DemoLinks from './demo/DemoLinks.svelte';
     import { syncAuthenticatedUser } from '#lib/store.svelte.ts';
 	import Navbar from '#lib/components/Navbar.svelte';
@@ -12,7 +13,10 @@
     let authError = $state('');
 
     $effect(() => {
-        const result = syncAuthenticatedUser(data.authUser);
+        // Seul un changement de data.authUser doit relancer la synchronisation :
+        // sans untrack, l'effet relit les utilisateurs qu'il vient de modifier et boucle
+        const authUser = data.authUser;
+        const result = untrack(() => syncAuthenticatedUser(authUser));
         authError = result.ok ? '' : result.error;
     });
 </script>

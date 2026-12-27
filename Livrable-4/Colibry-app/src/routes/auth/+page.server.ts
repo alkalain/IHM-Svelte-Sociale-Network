@@ -99,8 +99,7 @@ export const actions: Actions = {
                 !studentProfile.institution ||
                 !studentProfile.fieldOfStudy ||
                 !studentProfile.opportunityType ||
-                !studentProfile.opportunityPeriod ||
-                !studentProfile.introduction
+                !studentProfile.opportunityPeriod
             ) {
                 return fail(400, { message: 'Complétez les informations obligatoires du profil étudiant.' });
             }
