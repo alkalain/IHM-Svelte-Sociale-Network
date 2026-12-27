@@ -16,6 +16,12 @@
         'Développement web', 'Data et IA', 'Design', 'Marketing', 'Communication',
         'Finance', 'Entrepreneuriat', 'Ingénierie', 'Santé', 'Développement durable'
     ];
+    const fieldsOfStudy = [
+        'Informatique', 'Mathématiques', 'Physique', 'Chimie', 'Biologie',
+        'Génie civil', 'Génie mécanique', 'Génie électrique', 'Génie industriel', 'Data science',
+        'Cybersécurité', 'Droit', 'Économie', 'Gestion', 'Marketing',
+        'Communication', 'Design', 'Psychologie', 'Langues étrangères', 'Santé'
+    ];
     const today = new Date();
     const years = Array.from({ length: 6 }, (_, i) => String(today.getFullYear() + i));
 
@@ -60,6 +66,61 @@
 
         interestMessage = messages.join(' ');
         newInterest = '';
+    }
+
+    let fieldOfStudy = $state('');
+    let fieldSearch = $state('');
+    let fieldListOpen = $state(false);
+    let activeField = $state(0);
+    let fieldInput: HTMLInputElement | undefined = $state();
+
+    // Une fois la filière choisie, la liste complète est de nouveau proposée
+    let matchingFields = $derived(
+        fieldsOfStudy.filter(
+            (item) => fieldOfStudy || normalize(item).includes(normalize(fieldSearch))
+        )
+    );
+
+    function setField(search: string, value: string) {
+        fieldSearch = search;
+        fieldOfStudy = value;
+        // Un texte libre ne suffit pas : il faut choisir une filière de la liste
+        fieldInput?.setCustomValidity(
+            search && !value ? 'Choisissez une filière dans la liste.' : ''
+        );
+    }
+
+    function searchField(search: string) {
+        const exact = fieldsOfStudy.find((item) => normalize(item) === normalize(search));
+        setField(search, exact ?? '');
+        activeField = 0;
+        fieldListOpen = true;
+    }
+
+    function selectField(value: string) {
+        setField(value, value);
+        fieldListOpen = false;
+        delete errors['field-of-study'];
+    }
+
+    function onFieldKeydown(event: KeyboardEvent) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            const count = matchingFields.length;
+            if (!fieldListOpen) fieldListOpen = true;
+            else if (count) {
+                activeField = (activeField + (event.key === 'ArrowDown' ? 1 : count - 1)) % count;
+                document
+                    .getElementById(`field-option-${activeField}`)
+                    ?.scrollIntoView({ block: 'nearest' });
+            }
+        } else if (event.key === 'Enter' && fieldListOpen && matchingFields[activeField]) {
+            event.preventDefault();
+            selectField(matchingFields[activeField]);
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            fieldListOpen = false;
+        }
     }
 
     // Pour l'année en cours, les mois déjà passés ne sont pas proposés
@@ -244,12 +305,62 @@
         </select>
 
         {@render fieldLabel('field-of-study', 'Filière')}
-        <input class={input}
-            id="field-of-study"
-            {...errorProps('field-of-study')}
-            name="fieldOfStudy"
-            required={studentStep === 2}
-        />
+        <div class="relative">
+            <input class={input}
+                id="field-of-study"
+                {...errorProps('field-of-study')}
+                role="combobox"
+                aria-expanded={fieldListOpen}
+                aria-controls="field-of-study-list"
+                aria-autocomplete="list"
+                aria-activedescendant={fieldListOpen && matchingFields.length
+                    ? `field-option-${activeField}`
+                    : undefined}
+                autocomplete="off"
+                placeholder="Rechercher votre filière"
+                bind:this={fieldInput}
+                value={fieldSearch}
+                oninput={(event) => searchField(event.currentTarget.value)}
+                onfocus={() => {
+                    activeField = 0;
+                    fieldListOpen = true;
+                }}
+                onclick={() => (fieldListOpen = true)}
+                onblur={() => (fieldListOpen = false)}
+                onkeydown={onFieldKeydown}
+                required={studentStep === 2}
+            />
+            <ul
+                id="field-of-study-list"
+                class="absolute inset-x-0 top-full z-20 m-0 mt-1 max-h-60 list-none overflow-y-auto rounded-[0.55rem] border border-border bg-white p-1 shadow-lg"
+                role="listbox"
+                aria-label="Filières"
+                hidden={!fieldListOpen}
+            >
+                {#each matchingFields as item, index (item)}
+                    <!-- svelte-ignore a11y_click_events_have_key_events (clavier géré par le champ) -->
+                    <li
+                        id="field-option-{index}"
+                        class={[
+                            'cursor-pointer rounded-md px-3 py-2 hover:bg-primary/8',
+                            index === activeField && 'bg-primary/8',
+                            item === fieldOfStudy && 'font-bold text-primary'
+                        ]}
+                        role="option"
+                        aria-selected={item === fieldOfStudy}
+                        onmousedown={(event) => event.preventDefault()}
+                        onclick={() => selectField(item)}
+                    >
+                        {item}
+                    </li>
+                {:else}
+                    <li class="px-3 py-2 text-sm text-text-muted" role="presentation">
+                        Aucune filière trouvée.
+                    </li>
+                {/each}
+            </ul>
+        </div>
+        <input type="hidden" name="fieldOfStudy" value={fieldOfStudy} />
 
         <div class={stepControls}>
             <button
