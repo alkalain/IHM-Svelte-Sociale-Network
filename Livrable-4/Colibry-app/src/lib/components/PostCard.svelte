@@ -117,12 +117,15 @@
 		</div>
 	{:else}
 		<!-- Contenu Note rapide -->
+		<a href="/post/{post.id}"
+			aria-label="Ouvrir la note de {authorName}"
+			class="absolute inset-0 rounded-xl"
+		></a>
 		<div class="space-y-3">
 			<p class="whitespace-pre-line text-sm leading-relaxed text-text">{post.content}</p>
 
 			{#if post.imageUrl}
-				<img
-					src={post.imageUrl}
+				<img src={post.imageUrl}
 					alt="Image jointe"
 					class="max-h-72 w-full rounded-lg border border-border object-cover"
 				/>
@@ -133,8 +136,7 @@
 					href={post.linkUrl}
 					target="_blank"
 					rel="noopener noreferrer"
-					class="block truncate rounded-lg border border-accent/30 bg-background px-3 py-2 text-xs font-bold text-accent transition hover:border-accent"
-				>
+					class="relative z-10 block truncate rounded-lg border border-accent/30 bg-background px-3 py-2 text-xs font-bold text-accent transition hover:border-accent"				>
 					↗ {post.linkUrl}
 				</a>
 			{/if}
