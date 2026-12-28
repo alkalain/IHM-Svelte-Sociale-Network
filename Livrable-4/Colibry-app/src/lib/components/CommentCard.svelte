@@ -5,11 +5,13 @@
 	let {
 		comment,
 		replyCount,
-		onopen
+		onopen,
+		mention
 	}: {
 		comment: Comment;
 		replyCount?: number;
 		onopen?: () => void;
+		mention?: string;
 	} = $props();
 
 	const liked = $derived((comment.likes ?? []).includes(postsStore.currentUser.name));
@@ -30,7 +32,10 @@
 	{/if}
 
 	<p class="text-sm font-bold">{comment.author}</p>
-	<p class="text-sm">{comment.text}</p>
+	<p class="text-sm">
+		{#if mention}<strong>@{mention}</strong>{/if}
+		{comment.text}
+	</p>
 
 	<div class="mt-3 flex items-center gap-4 text-xs text-text-muted">
 		<button

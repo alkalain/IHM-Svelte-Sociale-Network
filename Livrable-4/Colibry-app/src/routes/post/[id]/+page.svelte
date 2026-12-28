@@ -133,12 +133,8 @@
 
                <div class="mt-4">
                     {#each reponsesVue as r (r.id)}
-                        <div class="mb-3 rounded-xl border border-border bg-surface p-3">
-                            <p class="text-sm font-bold">{r.author}</p>
-                            <p class="text-sm">
-                                <strong>@{commentVue.author}</strong>
-                                {r.text}
-                            </p>
+                        <div class="mb-3">
+	                      <CommentCard comment={r} mention={commentVue.author} />
                         </div>
 
                     {:else}
