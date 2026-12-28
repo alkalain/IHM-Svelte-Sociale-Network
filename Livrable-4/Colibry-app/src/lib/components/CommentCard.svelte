@@ -18,6 +18,25 @@
 
 	const liked = $derived((comment.likes ?? []).includes(postsStore.currentUser.name));
 	const isMine = $derived(comment.author === postsStore.currentUser.name);
+
+	let editing = $state(false);
+	let draft = $state('');
+
+	function startEdit() {
+		draft = comment.text;
+		editing = true;
+	}
+
+	function cancelEdit() {
+		editing = false;
+	}
+
+	function saveEdit() {
+		const text = draft.trim();
+		if (!text) return;
+		commentsStore.update(comment.id, text);
+		editing = false;
+	}
 </script>
 
 <div
@@ -35,10 +54,43 @@
 	{/if}
 
 	<p class="text-sm font-bold">{comment.author}</p>
-	<p class="text-sm">
-		{#if mention}<strong>@{mention}</strong>{/if}
-		{comment.text}
-	</p>
+
+	{#if editing}
+		<form
+			onsubmit={(e) => {
+				e.preventDefault();
+				saveEdit();
+			}}
+			class="relative z-10 mt-1"
+		>
+			<input
+				bind:value={draft}
+				aria-label="Modifier le commentaire"
+				class="w-full rounded-lg border-border bg-white px-3 py-1.5 text-sm"
+			/>
+			<div class="mt-2 flex gap-2">
+				<button
+					type="submit"
+					disabled={!draft.trim()}
+					class="rounded-full bg-accent px-3 py-1 text-xs font-bold text-white disabled:opacity-50"
+				>
+					Enregistrer
+				</button>
+				<button
+					type="button"
+					onclick={cancelEdit}
+					class="rounded-full border border-border px-3 py-1 text-xs font-bold"
+				>
+					Annuler
+				</button>
+			</div>
+		</form>
+	{:else}
+		<p class="text-sm">
+			{#if mention}<strong>@{mention}</strong>{/if}
+			{comment.text}
+		</p>
+	{/if}
 
 	<div class="mt-3 flex items-center gap-4 text-xs text-text-muted">
 		<button
@@ -82,14 +134,23 @@
 				{replyCount}
 			</span>
 		{/if}
-		{#if isMine}
+
+		{#if isMine && !editing}
+			<button
+				type="button"
+				onclick={startEdit}
+				class="relative z-10 ml-auto hover:text-accent"
+			>
+				Modifier
+			</button>
 			<button
 				type="button"
 				onclick={() => {
 					commentsStore.remove(comment.id);
 					ondeleted?.();
-				}}				
-				class="relative z-10 ml-auto hover:text-error">
+				}}
+				class="relative z-10 hover:text-error"
+			>
 				Supprimer
 			</button>
 		{/if}
