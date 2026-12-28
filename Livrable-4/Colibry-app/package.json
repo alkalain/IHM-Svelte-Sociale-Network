@@ -19,6 +19,8 @@
 		"test:unit": "vitest",
 		"test": "npm run test:unit -- --run",
 		"db:push": "drizzle-kit push",
+		"db:seed": "node --env-file=.env scripts/seed.mjs",
+		"db:setup": "drizzle-kit push && npm run db:seed",
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "drizzle-kit migrate",
 		"db:studio": "drizzle-kit studio",
