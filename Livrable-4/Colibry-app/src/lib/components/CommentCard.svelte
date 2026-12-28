@@ -6,12 +6,14 @@
 		comment,
 		replyCount,
 		onopen,
-		mention
+		mention,
+		ondeleted
 	}: {
 		comment: Comment;
 		replyCount?: number;
 		onopen?: () => void;
 		mention?: string;
+		ondeleted?: () => void;
 	} = $props();
 
 	const liked = $derived((comment.likes ?? []).includes(postsStore.currentUser.name));
@@ -83,7 +85,10 @@
 		{#if isMine}
 			<button
 				type="button"
-				onclick={() => commentsStore.remove(comment.id)}
+				onclick={() => {
+					commentsStore.remove(comment.id);
+					ondeleted?.();
+				}}				
 				class="relative z-10 ml-auto hover:text-error">
 				Supprimer
 			</button>

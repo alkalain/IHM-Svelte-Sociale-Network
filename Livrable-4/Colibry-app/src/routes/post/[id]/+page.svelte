@@ -114,7 +114,10 @@
                 </button>
 
                 <CommentCard
-	                comment={commentVue} replyCount={commentsStore.repliesOf(commentVue.id).length}
+	                comment={commentVue} 
+					replyCount={commentsStore.repliesOf(commentVue.id).length}
+					ondeleted={() => (vue = null)}
+
                 />
 
               <form onsubmit={repondre} class="mt-4 flex gap-2">
