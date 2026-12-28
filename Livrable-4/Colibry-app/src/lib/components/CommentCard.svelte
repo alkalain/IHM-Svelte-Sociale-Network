@@ -89,6 +89,7 @@
 		<p class="text-sm">
 			{#if mention}<strong>@{mention}</strong>{/if}
 			{comment.text}
+			{#if comment.editedAt}<span class="text-xs text-text-muted">(modifié)</span>{/if}
 		</p>
 	{/if}
 
