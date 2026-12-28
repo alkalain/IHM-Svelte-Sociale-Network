@@ -8,6 +8,7 @@ export interface Comment {
 	text: string;
 	createdAt: string;
     likes?: string[];
+	editedAt?: string;
 
 }
 
@@ -76,7 +77,12 @@ class CommentsStore {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(this.items));
 		}
 	}
-
+  	update(id: string, text: string) {
+		this.items = this.items.map((c) =>
+			c.id === id ? { ...c, text, editedAt: new Date().toISOString() } : c
+		);
+		this.save();
+	}
 }
 
 export const commentsStore = new CommentsStore();
