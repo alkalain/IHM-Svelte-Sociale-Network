@@ -15,6 +15,7 @@
 	} = $props();
 
 	const liked = $derived((comment.likes ?? []).includes(postsStore.currentUser.name));
+	const isMine = $derived(comment.author === postsStore.currentUser.name);
 </script>
 
 <div
@@ -78,6 +79,14 @@
 				</svg>
 				{replyCount}
 			</span>
+		{/if}
+		{#if isMine}
+			<button
+				type="button"
+				onclick={() => commentsStore.remove(comment.id)}
+				class="relative z-10 ml-auto hover:text-error">
+				Supprimer
+			</button>
 		{/if}
 	</div>
 </div>
