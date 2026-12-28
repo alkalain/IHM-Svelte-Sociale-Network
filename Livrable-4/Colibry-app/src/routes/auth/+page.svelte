@@ -17,6 +17,7 @@
     let intent = $state<Intent>('signin');
     let role = $state<Role>('student');
     // Messages d'erreur, indexés par l'id du champ
+    let showPassword = $state(false);
     let errors = $state<Record<string, string>>({});
 
     type Field = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -54,6 +55,7 @@
     };
 
     function goTo(next: Step) {
+        showPassword = false;
         errors = {};
         step = next;
     }
@@ -184,14 +186,25 @@
                     />
 
                     {@render fieldLabel('login-password', 'Mot de passe')}
-                    <input class={input}
-                        id="login-password"
-                        {...errorProps('login-password')}
-                        name="password"
-                        type="password"
-                        autocomplete="current-password"
-                        required
-                    />
+                    <div class="relative">
+                        <input class={[input, 'w-full pr-24']}
+                            id="login-password"
+                            {...errorProps('login-password')}
+                            name="password"
+                            type={showPassword ? 'text' : 'password'}
+                            autocomplete="current-password"
+                            required
+                        />
+                        <button
+                            type="button"
+                            class="absolute inset-y-0 right-0 cursor-pointer border-0 bg-transparent px-3 text-sm font-bold text-primary hover:underline"
+                            aria-controls="login-password"
+                            aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                            onclick={() => (showPassword = !showPassword)}
+                        >
+                            {showPassword ? 'Masquer' : 'Afficher'}
+                        </button>
+                    </div>
 
                     <button class={buttonPrimary} type="submit">Se connecter</button>
                 </form>

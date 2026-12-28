@@ -25,6 +25,7 @@
     const today = new Date();
     const years = Array.from({ length: 6 }, (_, i) => String(today.getFullYear() + i));
 
+    let showPassword = $state(false);
     let studentStep = $state<StudentStep>(1);
     let studentForm: HTMLFormElement | undefined;
     let startMonth = $state('');
@@ -269,15 +270,26 @@
         />
 
         {@render fieldLabel('student-password', 'Mot de passe')}
-        <input class={input}
-            id="student-password"
-            {...errorProps('student-password')}
-            name="password"
-            type="password"
-            autocomplete="new-password"
-            minlength="8"
-            required={studentStep === 1}
-        />
+        <div class="relative">
+            <input class={[input, 'w-full pr-24']}
+                id="student-password"
+                {...errorProps('student-password')}
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                autocomplete="new-password"
+                minlength="8"
+                required={studentStep === 1}
+            />
+            <button
+                type="button"
+                class="absolute inset-y-0 right-0 cursor-pointer border-0 bg-transparent px-3 text-sm font-bold text-primary hover:underline"
+                aria-controls="student-password"
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                onclick={() => (showPassword = !showPassword)}
+            >
+                {showPassword ? 'Masquer' : 'Afficher'}
+            </button>
+        </div>
 
         <button class={buttonPrimary} type="button" onclick={nextStudentStep}>
             Suivant

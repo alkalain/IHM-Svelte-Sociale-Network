@@ -15,6 +15,7 @@
         'Votre équipe'
     ];
 
+    let showPassword = $state(false);
     let step = $state(1);
     let formElement: HTMLFormElement;
     let search = $state('');
@@ -162,8 +163,19 @@
         {@render error('company-email')}
 
         <label class={label} for="company-password">Mot de passe (8 caractères minimum)</label>
-        <input class={input} id="company-password" name="password" type="password"
-            autocomplete="new-password" minlength="8" required {...errorProps('company-password')} />
+        <div class="relative">
+            <input class={[input, 'w-full pr-24']} id="company-password" name="password" type={showPassword ? 'text' : 'password'}
+                autocomplete="new-password" minlength="8" required {...errorProps('company-password')} />
+            <button
+                type="button"
+                class="absolute inset-y-0 right-0 cursor-pointer border-0 bg-transparent px-3 text-sm font-bold text-primary hover:underline"
+                aria-controls="company-password"
+                aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                onclick={() => (showPassword = !showPassword)}
+            >
+                {showPassword ? 'Masquer' : 'Afficher'}
+            </button>
+        </div>
         {@render error('company-password')}
 
         <button class={buttonPrimary} type="button" onclick={next}>Suivant</button>
