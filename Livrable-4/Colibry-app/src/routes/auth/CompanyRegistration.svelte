@@ -42,7 +42,8 @@
                 field.id,
                 field.validity.valueMissing
                     ? 'Ce champ est obligatoire.'
-                    : field.validity.typeMismatch
+                    : field.validity.typeMismatch ||
+                        (field.validity.patternMismatch && field.type === 'email')
                       ? 'Saisissez une adresse e-mail valide.'
                       : field.validity.tooShort
                         ? 'Saisissez au moins 8 caractères.'
@@ -110,6 +111,12 @@
         } else if (!validate()) {
             cancel();
         }
+
+        // Après la création du compte, l'accueil est chargé entièrement
+        return async ({ result, update }) => {
+            if (result.type === 'redirect') window.location.assign(result.location);
+            else await update();
+        };
     };
 
     function errorProps(id: string) {
@@ -150,7 +157,7 @@
         <legend class={legend}>{titles[0]}</legend>
 
         <label class={label} for="company-email">Adresse e-mail</label>
-        <input class={input} id="company-email" name="email" type="email" autocomplete="email" required
+        <input class={input} id="company-email" name="email" type="email" pattern={'[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}'} autocomplete="email" required
             {...errorProps('company-email')} />
         {@render error('company-email')}
 
@@ -214,7 +221,7 @@
 
         {#each invites as invite, index (invite.id)}
             <div class="flex items-center gap-2">
-                <input class={input} id="invite-{invite.id}" name="invite" type="email" autocomplete="off"
+                <input class={input} id="invite-{invite.id}" name="invite" type="email" pattern={'[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}'} autocomplete="off"
                     aria-label="E-mail du collègue {index + 1}" placeholder="collegue@exemple.com"
                     bind:value={invite.email} {...errorProps(`invite-${invite.id}`)} />
                 {#if invites.length > 1}

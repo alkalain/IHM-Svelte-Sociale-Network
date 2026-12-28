@@ -138,7 +138,8 @@
                 ? 'Veuillez choisir une option.'
                 : 'Ce champ est obligatoire.';
         }
-        if (validity.typeMismatch) return 'Saisissez une adresse e-mail valide.';
+        if (validity.typeMismatch || (validity.patternMismatch && field.type === 'email'))
+            return 'Saisissez une adresse e-mail valide.';
         if (validity.tooShort) return 'Saisissez au moins 8 caractères.';
         return field.validationMessage;
     }
@@ -167,6 +168,12 @@
         } else if (!validate(formElement)) {
             cancel();
         }
+
+        // Après la création du compte, l'accueil est chargé entièrement
+        return async ({ result, update }) => {
+            if (result.type === 'redirect') window.location.assign(result.location);
+            else await update();
+        };
     };
 
     function nextStudentStep() {
@@ -256,7 +263,7 @@
             id="student-email"
             {...errorProps('student-email')}
             name="email"
-            type="email"
+            type="email" pattern={'[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}'}
             autocomplete="email"
             required={studentStep === 1}
         />
