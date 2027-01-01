@@ -7,13 +7,15 @@
 		replyCount,
 		onopen,
 		mention,
-		ondeleted
+		ondeleted,
+		onreply
 	}: {
 		comment: Comment;
 		replyCount?: number;
 		onopen?: () => void;
 		mention?: string;
 		ondeleted?: () => void;
+		onreply?: () => void;
 	} = $props();
 
 	const liked = $derived((comment.likes ?? []).includes(postsStore.currentUser.name));
@@ -97,7 +99,7 @@
 	{/if}
 
 	<div class="mt-3 flex items-center gap-4 text-xs text-text-muted">
-				<button
+		<button
 			type="button"
 			onclick={() => commentsStore.toggleLike(comment.id, postsStore.currentUser.name)}
 			aria-label={liked ? 'Retirer le like' : 'Aimer ce commentaire'}
@@ -122,11 +124,15 @@
 			{(comment.likes ?? []).length}
 		</button>
 
-		{#if replyCount !== undefined}
-		    
-			<span class="relative z-10 inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-accent/10 hover:text-accent"
-				title="Réponses"
-			>				<svg
+		{#if replyCount !== undefined || onreply}
+			<svelte:element
+				this={onreply ? 'button' : 'span'}
+				type={onreply ? 'button' : undefined}
+				onclick={onreply}
+				title={onreply ? 'Répondre' : 'Réponses'}
+				class="relative z-10 inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-accent/10 hover:text-accent"
+			>
+				<svg
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
@@ -138,8 +144,8 @@
 				>
 					<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
 				</svg>
-				{replyCount}
-			</span>
+				{#if replyCount !== undefined}{replyCount}{/if}
+			</svelte:element>
 		{/if}
 
 		{#if isMine && !editing}
