@@ -13,6 +13,12 @@
 
 	let vue = $state<string | null>(null);
 	let champReponse = $state<HTMLInputElement | null>(null);
+	let cible = $state<string | null>(null);
+
+	$effect(() => {
+		void vue;
+		cible = null;
+	});
 
 	async function ouvrirEtRepondre(id: string) {
 		vue = id;
@@ -28,8 +34,15 @@
 	function repondre(event: SubmitEvent) {
 		event.preventDefault();
 		if (!post || !vue || !reponseVue.trim()) return;
-		commentsStore.add(post.id, postsStore.currentUser.name, reponseVue, vue);
+		commentsStore.add(
+			post.id,
+			postsStore.currentUser.name,
+			reponseVue,
+			vue,
+			cible ?? undefined
+		);
 		reponseVue = '';
+		cible = null;
 	}
 
 	function aime(c: Comment) {
@@ -123,14 +136,31 @@
 					comment={commentVue}
 					replyCount={commentsStore.repliesOf(commentVue.id).length}
 					ondeleted={() => (vue = null)}
-					onreply={() => champReponse?.focus()}
+					onreply={() => {
+						cible = null;
+						champReponse?.focus();
+					}}
 				/>
+
+				{#if cible}
+					<p class="-mb-2 mt-4 flex items-center gap-2 text-xs text-text-muted">
+						Réponse à <strong>@{cible}</strong>
+						<button
+							type="button"
+							onclick={() => (cible = null)}
+							aria-label="Annuler la réponse à {cible}"
+							class="rounded-full px-2 py-0.5 transition hover:bg-error/10 hover:text-error"
+						>
+							✕
+						</button>
+					</p>
+				{/if}
 
 				<form onsubmit={repondre} class="mt-4 flex gap-2">
 					<input
 						bind:this={champReponse}
 						bind:value={reponseVue}
-						placeholder="Déposer une réponse…"
+						placeholder={cible ? `Répondre à @${cible}…` : 'Déposer une réponse…'}
 						aria-label="Déposer une réponse"
 						class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
 					/>
@@ -144,8 +174,11 @@
 						<div class="mb-3">
 							<CommentCard
 								comment={r}
-								mention={commentVue.author}
-								onreply={() => champReponse?.focus()}
+								mention={r.replyTo ?? commentVue.author}
+								onreply={() => {
+									cible = r.author;
+									champReponse?.focus();
+								}}
 							/>
 						</div>
 					{:else}
