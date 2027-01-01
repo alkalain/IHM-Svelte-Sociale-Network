@@ -101,6 +101,7 @@
 			type="button"
 			onclick={() => commentsStore.toggleLike(comment.id, postsStore.currentUser.name)}
 			aria-label={liked ? 'Retirer le like' : 'Aimer ce commentaire'}
+			title={liked ? 'Retirer le like' : "J'aime"}
 			aria-pressed={liked}
 			class="relative z-10 inline-flex items-center gap-1.5 hover:text-primary {liked
 				? 'text-primary'
@@ -122,7 +123,8 @@
 		</button>
 
 		{#if replyCount !== undefined}
-			<span class="inline-flex items-center gap-1.5">
+		    
+			<span class="inline-flex items-center gap-1.5" title="Réponses">
 				<svg
 					viewBox="0 0 24 24"
 					fill="none"
