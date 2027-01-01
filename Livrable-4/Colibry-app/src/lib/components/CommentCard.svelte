@@ -97,13 +97,13 @@
 	{/if}
 
 	<div class="mt-3 flex items-center gap-4 text-xs text-text-muted">
-		<button
+				<button
 			type="button"
 			onclick={() => commentsStore.toggleLike(comment.id, postsStore.currentUser.name)}
 			aria-label={liked ? 'Retirer le like' : 'Aimer ce commentaire'}
 			title={liked ? 'Retirer le like' : "J'aime"}
 			aria-pressed={liked}
-			class="relative z-10 inline-flex items-center gap-1.5 hover:text-primary {liked
+			class="relative z-10 inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-primary/10 hover:text-primary {liked
 				? 'text-primary'
 				: ''}"
 		>
@@ -124,8 +124,9 @@
 
 		{#if replyCount !== undefined}
 		    
-			<span class="inline-flex items-center gap-1.5" title="Réponses">
-				<svg
+			<span class="relative z-10 inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-accent/10 hover:text-accent"
+				title="Réponses"
+			>				<svg
 					viewBox="0 0 24 24"
 					fill="none"
 					stroke="currentColor"
