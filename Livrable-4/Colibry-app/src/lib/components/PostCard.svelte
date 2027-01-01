@@ -149,8 +149,9 @@
 		type="button"
 		onclick={toggleLike}
 		aria-label={liked ? 'Retirer le like' : 'Aimer ce post'}
+		title={liked ? 'Retirer le like' : "J'aime"}
 		aria-pressed={liked}
-		class="relative z-10 inline-flex items-center gap-1.5 transition hover:text-primary {liked
+		class="relative z-10 inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-primary/10 hover:text-primary {liked
 			? 'text-primary'
 			: ''}"
 	>
@@ -169,7 +170,11 @@
 		{likeCount}
 	</button>
 
-	<span class="inline-flex items-center gap-1.5">
+	<a
+		href="/post/{post.id}"
+		title="Commentaires"
+		aria-label="Voir les commentaires"
+		class="relative z-10 inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-accent/10 hover:text-accent">
 		<svg
 			viewBox="0 0 24 24"
 			fill="none"
@@ -183,6 +188,6 @@
 			<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
 		</svg>
 		{commentsStore.forPost(post.id).length}
-	</span>
+	</a>
 </div>
 </article>
