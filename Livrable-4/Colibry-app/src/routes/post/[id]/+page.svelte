@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import { postsStore } from '#lib/posts.svelte.ts';
-    import { commentsStore, type Comment } from '#lib/comments.svelte.ts';
-    import CommentCard from '#lib/components/CommentCard.svelte';
-
+	import { commentsStore, type Comment } from '#lib/comments.svelte.ts';
+	import CommentCard from '#lib/components/CommentCard.svelte';
 
 	const post = $derived(postsStore.items.find((p) => p.id === page.params.id));
 	const comments = $derived(commentsStore.topLevel(page.params.id ?? ''));
@@ -11,23 +11,31 @@
 
 	let texte = $state('');
 
-    let vue = $state<string | null>(null);
-    const commentVue = $derived(comments.find((c) => c.id === vue));
-    const reponsesVue = $derived(vue ? commentsStore.repliesOf(vue) : []);
+	let vue = $state<string | null>(null);
+	let champReponse = $state<HTMLInputElement | null>(null);
 
-    let reponseVue = $state('');
+	async function ouvrirEtRepondre(id: string) {
+		vue = id;
+		await tick();
+		champReponse?.focus();
+	}
 
-    function repondre(event: SubmitEvent) {
-        event.preventDefault();
-        if (!post || !vue || !reponseVue.trim()) return;
-        commentsStore.add(post.id, postsStore.currentUser.name, reponseVue, vue);
-        reponseVue = '';
-    }
+	const commentVue = $derived(comments.find((c) => c.id === vue));
+	const reponsesVue = $derived(vue ? commentsStore.repliesOf(vue) : []);
 
-    function aime(c: Comment) {
-	return (c.likes ?? []).includes(postsStore.currentUser.name);
-    }
- 
+	let reponseVue = $state('');
+
+	function repondre(event: SubmitEvent) {
+		event.preventDefault();
+		if (!post || !vue || !reponseVue.trim()) return;
+		commentsStore.add(post.id, postsStore.currentUser.name, reponseVue, vue);
+		reponseVue = '';
+	}
+
+	function aime(c: Comment) {
+		return (c.likes ?? []).includes(postsStore.currentUser.name);
+	}
+
 	function formatDate(iso: string) {
 		const date = new Date(iso);
 		if (Number.isNaN(date.getTime())) return iso;
@@ -40,8 +48,6 @@
 		commentsStore.add(post.id, postsStore.currentUser.name, texte);
 		texte = '';
 	}
-
-	
 </script>
 
 <main class="mx-auto max-w-2xl p-4">
@@ -104,81 +110,77 @@
 		</article>
 
 		<section class="mt-6">
-            {#if commentVue}
-                <button
-                    type="button"
-                    onclick={() => (vue = null)}
-                    class="mb-3 text-sm font-semibold text-accent"
-                >
-                    ← Tous les commentaires
-                </button>
+			{#if commentVue}
+				<button
+					type="button"
+					onclick={() => (vue = null)}
+					class="mb-3 text-sm font-semibold text-accent"
+				>
+					← Tous les commentaires
+				</button>
 
-                <CommentCard
-	                comment={commentVue} 
+				<CommentCard
+					comment={commentVue}
 					replyCount={commentsStore.repliesOf(commentVue.id).length}
 					ondeleted={() => (vue = null)}
-
-                />
-
-              <form onsubmit={repondre} class="mt-4 flex gap-2">
-                <input
-                    bind:value={reponseVue}
-                    placeholder="Déposer une réponse…"
-                    aria-label="Déposer une réponse"
-                    class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
-                />
-                <button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
-                    Répondre
-                </button>
-              </form>
-
-
-
-               <div class="mt-4">
-                    {#each reponsesVue as r (r.id)}
-                        <div class="mb-3">
-	                      <CommentCard comment={r} mention={commentVue.author} />
-                        </div>
-
-                    {:else}
-                        <p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
-                    {/each}
-               </div>
-
-             
-
-
-
-            {:else}
-			<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
-
-			<form onsubmit={commenter} class="mb-4 flex gap-2">
-				<input
-					bind:value={texte}
-					placeholder="Écrire un commentaire…"
-					aria-label="Écrire un commentaire"
-					class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+					onreply={() => champReponse?.focus()}
 				/>
-				<button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
-					Commenter
-				</button>
-			</form>
 
-			{#each comments as comment (comment.id)}
-              <div class="mb-3">
-		          <CommentCard
-			     {comment}
-			     replyCount={commentsStore.repliesOf(comment.id).length}
-			     onopen={() => (vue = comment.id)} />
-         	  </div>   
-               
+				<form onsubmit={repondre} class="mt-4 flex gap-2">
+					<input
+						bind:this={champReponse}
+						bind:value={reponseVue}
+						placeholder="Déposer une réponse…"
+						aria-label="Déposer une réponse"
+						class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+					/>
+					<button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+						Répondre
+					</button>
+				</form>
+
+				<div class="mt-4">
+					{#each reponsesVue as r (r.id)}
+						<div class="mb-3">
+							<CommentCard
+								comment={r}
+								mention={commentVue.author}
+								onreply={() => champReponse?.focus()}
+							/>
+						</div>
+					{:else}
+						<p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
+					{/each}
+				</div>
 			{:else}
-				<p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
-			{/each}
-            {/if}
-		</section>
+				<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
 
-		
+				<form onsubmit={commenter} class="mb-4 flex gap-2">
+					<input
+						bind:value={texte}
+						placeholder="Écrire un commentaire…"
+						aria-label="Écrire un commentaire"
+						class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+					/>
+					<button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+						Commenter
+					</button>
+				</form>
+
+				{#each comments as comment (comment.id)}
+					<div class="mb-3">
+						<CommentCard
+							{comment}
+							replyCount={commentsStore.repliesOf(comment.id).length}
+							onopen={() => (vue = comment.id)}
+							onreply={() => ouvrirEtRepondre(comment.id)}
+						/>
+					</div>
+				{:else}
+					<p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
+				{/each}
+			{/if}
+		</section>
 	{:else}
 		<p class="mt-4">Ce post n’existe pas.</p>
 	{/if}
