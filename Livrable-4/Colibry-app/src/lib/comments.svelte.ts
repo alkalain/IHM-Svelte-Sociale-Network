@@ -9,6 +9,7 @@ export interface Comment {
 	createdAt: string;
     likes?: string[];
 	editedAt?: string;
+	replyTo?: string;
 
 }
 
@@ -39,11 +40,12 @@ class CommentsStore {
 		return this.items.filter((comment) => comment.parentId === commentId);
 	}
 
-	add(postId: string, author: string, text: string, parentId?: string) {
-		const comment: Comment = {
+	add(postId: string, author: string, text: string, parentId?: string, replyTo?: string) {
+			const comment: Comment = {
 			id: crypto.randomUUID(),
 			postId,
 			parentId,
+			replyTo,
 			author,
 			text: text.trim(),
 			createdAt: new Date().toISOString()
