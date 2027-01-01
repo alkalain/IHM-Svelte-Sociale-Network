@@ -66,6 +66,9 @@
 			<input
 				bind:value={draft}
 				aria-label="Modifier le commentaire"
+				onkeydown={(e) => {
+					if (e.key === 'Escape') cancelEdit();
+				}}
 				class="w-full rounded-lg border-border bg-white px-3 py-1.5 text-sm"
 			/>
 			<div class="mt-2 flex gap-2">
