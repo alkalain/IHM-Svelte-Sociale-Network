@@ -13,6 +13,7 @@
 		linkUrl?: string;
 		createdAt?: string;
 		likes?: number;
+		likedBy?: string[];
 		author?: {
 			name: string;
 			handle: string;
@@ -22,8 +23,8 @@
 
 	let { post }: { post: PostItem } = $props();
 
-	let liked = $state(false);
-	let likeCount = $state(post.likes ?? 0);
+	let liked = $derived((post.likedBy ?? []).includes(postsStore.currentUser.id));
+	let likeCount = $derived(post.likes ?? 0);
 	let expanded = $state(false);
 
 	let authorName = $derived(post.author?.name ?? postsStore.currentUser.name);
@@ -31,8 +32,7 @@
 	let isLongArticle = $derived(post.type === 'article' && post.content.length > 260);
 
 	function toggleLike() {
-		liked = !liked;
-		likeCount += liked ? 1 : -1;
+		postsStore.toggleLike(post.id, postsStore.currentUser.id);
 	}
 
 	function formatDate(iso?: string) {
@@ -117,12 +117,15 @@
 		</div>
 	{:else}
 		<!-- Contenu Note rapide -->
+		<a href="/post/{post.id}"
+			aria-label="Ouvrir la note de {authorName}"
+			class="absolute inset-0 rounded-xl"
+		></a>
 		<div class="space-y-3">
 			<p class="whitespace-pre-line text-sm leading-relaxed text-text">{post.content}</p>
 
 			{#if post.imageUrl}
-				<img
-					src={post.imageUrl}
+				<img src={post.imageUrl}
 					alt="Image jointe"
 					class="max-h-72 w-full rounded-lg border border-border object-cover"
 				/>
@@ -133,8 +136,7 @@
 					href={post.linkUrl}
 					target="_blank"
 					rel="noopener noreferrer"
-					class="block truncate rounded-lg border border-accent/30 bg-background px-3 py-2 text-xs font-bold text-accent transition hover:border-accent"
-				>
+					class="relative z-10 block truncate rounded-lg border border-accent/30 bg-background px-3 py-2 text-xs font-bold text-accent transition hover:border-accent"				>
 					↗ {post.linkUrl}
 				</a>
 			{/if}
@@ -147,8 +149,9 @@
 		type="button"
 		onclick={toggleLike}
 		aria-label={liked ? 'Retirer le like' : 'Aimer ce post'}
+		title={liked ? 'Retirer le like' : "J'aime"}
 		aria-pressed={liked}
-		class="relative z-10 inline-flex items-center gap-1.5 transition hover:text-primary {liked
+		class="relative z-10 inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-primary/10 hover:text-primary {liked
 			? 'text-primary'
 			: ''}"
 	>
@@ -167,7 +170,11 @@
 		{likeCount}
 	</button>
 
-	<span class="inline-flex items-center gap-1.5">
+	<a
+		href="/post/{post.id}"
+		title="Commentaires"
+		aria-label="Voir les commentaires"
+		class="relative z-10 inline-flex items-center gap-1.5 rounded-full px-2 py-1 transition hover:bg-accent/10 hover:text-accent">
 		<svg
 			viewBox="0 0 24 24"
 			fill="none"
@@ -181,6 +188,6 @@
 			<path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
 		</svg>
 		{commentsStore.forPost(post.id).length}
-	</span>
+	</a>
 </div>
 </article>

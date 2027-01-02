@@ -1,8 +1,9 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { tick } from 'svelte';
 	import { postsStore } from '#lib/posts.svelte.ts';
-    import { commentsStore, type Comment } from '#lib/comments.svelte.ts';
-
+	import { commentsStore, type Comment } from '#lib/comments.svelte.ts';
+	import CommentCard from '#lib/components/CommentCard.svelte';
 
 	const post = $derived(postsStore.items.find((p) => p.id === page.params.id));
 	const comments = $derived(commentsStore.topLevel(page.params.id ?? ''));
@@ -10,23 +11,44 @@
 
 	let texte = $state('');
 
-    let vue = $state<string | null>(null);
-    const commentVue = $derived(comments.find((c) => c.id === vue));
-    const reponsesVue = $derived(vue ? commentsStore.repliesOf(vue) : []);
+	let vue = $state<string | null>(null);
+	let champReponse = $state<HTMLInputElement | null>(null);
+	let cible = $state<string | null>(null);
 
-    let reponseVue = $state('');
+	$effect(() => {
+		void vue;
+		cible = null;
+	});
 
-    function repondre(event: SubmitEvent) {
-        event.preventDefault();
-        if (!post || !vue || !reponseVue.trim()) return;
-        commentsStore.add(post.id, postsStore.currentUser.name, reponseVue, vue);
-        reponseVue = '';
-    }
+	async function ouvrirEtRepondre(id: string) {
+		vue = id;
+		await tick();
+		champReponse?.focus();
+	}
 
-    function aime(c: Comment) {
-	return (c.likes ?? []).includes(postsStore.currentUser.name);
-    }
- 
+	const commentVue = $derived(comments.find((c) => c.id === vue));
+	const reponsesVue = $derived(vue ? commentsStore.repliesOf(vue) : []);
+
+	let reponseVue = $state('');
+
+	function repondre(event: SubmitEvent) {
+		event.preventDefault();
+		if (!post || !vue || !reponseVue.trim()) return;
+		commentsStore.add(
+			post.id,
+			postsStore.currentUser.name,
+			reponseVue,
+			vue,
+			cible ?? undefined
+		);
+		reponseVue = '';
+		cible = null;
+	}
+
+	function aime(c: Comment) {
+		return (c.likes ?? []).includes(postsStore.currentUser.name);
+	}
+
 	function formatDate(iso: string) {
 		const date = new Date(iso);
 		if (Number.isNaN(date.getTime())) return iso;
@@ -39,8 +61,6 @@
 		commentsStore.add(post.id, postsStore.currentUser.name, texte);
 		texte = '';
 	}
-
-	
 </script>
 
 <main class="mx-auto max-w-2xl p-4">
@@ -103,168 +123,97 @@
 		</article>
 
 		<section class="mt-6">
-            {#if commentVue}
-                <button
-                    type="button"
-                    onclick={() => (vue = null)}
-                    class="mb-3 text-sm font-semibold text-accent"
-                >
-                    ← Tous les commentaires
-                </button>
-
-                <div class="rounded-xl border border-border bg-surface p-4">
-                    <p class="text-sm font-bold">{commentVue.author}</p>
-                    <p class="mt-1 text-sm">{commentVue.text}</p>
-                    <div class="mt-3 flex items-center gap-4 text-xs text-text-muted">
-                        <button
-                            type="button"
-                            onclick={() => commentsStore.toggleLike(commentVue.id, postsStore.currentUser.name)}
-                            aria-label={aime(commentVue) ? 'Retirer le like' : 'Aimer ce commentaire'}
-                            aria-pressed={aime(commentVue)}
-                            class="inline-flex items-center gap-1.5 hover:text-primary {aime(commentVue)
-                                ? 'text-primary'
-                                : ''}"
-                        >
-                    <svg
-                        viewBox="0 0 24 24"
-                        fill={aime(commentVue) ? 'currentColor' : 'none'}
-                        stroke="currentColor"
-                        stroke-width="2"
-                        stroke-linecap="round"
-                        stroke-linejoin="round"
-                        class="size-4"
-                        aria-hidden="true"
-                    >
-                        <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                    </svg>
-                    {(commentVue.likes ?? []).length}
-                    </button>
-
-                    <span class="inline-flex items-center gap-1.5">
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="size-4"
-                            aria-hidden="true"
-                        >
-                            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
-                        </svg>
-                        {reponsesVue.length}
-                    </span>
-	             </div>
-               </div>
-
-              <form onsubmit={repondre} class="mt-4 flex gap-2">
-                <input
-                    bind:value={reponseVue}
-                    placeholder="Déposer une réponse…"
-                    aria-label="Déposer une réponse"
-                    class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
-                />
-                <button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
-                    Répondre
-                </button>
-              </form>
-
-
-
-               <div class="mt-4">
-                    {#each reponsesVue as r (r.id)}
-                        <div class="mb-3 rounded-xl border border-border bg-surface p-3">
-                            <p class="text-sm font-bold">{r.author}</p>
-                            <p class="text-sm">
-                                <strong>@{commentVue.author}</strong>
-                                {r.text}
-                            </p>
-                        </div>
-
-                    {:else}
-                        <p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
-                    {/each}
-               </div>
-
-             
-
-
-
-            {:else}
-			<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
-
-			<form onsubmit={commenter} class="mb-4 flex gap-2">
-				<input
-					bind:value={texte}
-					placeholder="Écrire un commentaire…"
-					aria-label="Écrire un commentaire"
-					class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
-				/>
-				<button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
-					Commenter
+			{#if commentVue}
+				<button
+					type="button"
+					onclick={() => (vue = null)}
+					class="mb-3 text-sm font-semibold text-accent"
+				>
+					← Tous les commentaires
 				</button>
-			</form>
 
-			{#each comments as comment (comment.id)}
-                <div class="relative mb-3 rounded-xl border border-border bg-surface p-3 transition hover:border-secondary">
-                    <button
-                        type="button"
-                        onclick={() => (vue = comment.id)}
-                        aria-label="Voir le commentaire de {comment.author}"
-                        class="absolute inset-0 rounded-xl"
-                    ></button>				
-                	<p class="text-sm font-bold">{comment.author}</p>
-					<p class="text-sm">{comment.text}</p>
-				<div class="mt-3 flex items-center gap-4 text-xs text-text-muted">
-                    <button
-                        type="button"
-                        onclick={() => commentsStore.toggleLike(comment.id, postsStore.currentUser.name)}
-                        aria-label={aime(comment) ? 'Retirer le like' : 'Aimer ce commentaire'}
-                        aria-pressed={aime(comment)}
-                        class="relative z-10 inline-flex items-center gap-1.5 hover:text-primary {aime(comment)
-                            ? 'text-primary'
-                            : ''}"
-                    >
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill={aime(comment) ? 'currentColor' : 'none'}
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="size-4"
-                            aria-hidden="true"
-                        >
-                            <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
-                        </svg>
-                        {(comment.likes ?? []).length}
-                    </button>
+				<CommentCard
+					comment={commentVue}
+					replyCount={commentsStore.repliesOf(commentVue.id).length}
+					ondeleted={() => (vue = null)}
+					onreply={() => {
+						cible = null;
+						champReponse?.focus();
+					}}
+				/>
 
-                    <span class="inline-flex items-center gap-1.5">
-                        <svg
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            stroke-width="2"
-                            stroke-linecap="round"
-                            stroke-linejoin="round"
-                            class="size-4"
-                            aria-hidden="true"
-                        >
-                            <path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 20l1.1-4.9A8.4 8.4 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z" />
-                        </svg>
-                        {commentsStore.repliesOf(comment.id).length}
-                    </span>
-                </div>
+				{#if cible}
+					<p class="-mb-2 mt-4 flex items-center gap-2 text-xs text-text-muted">
+						Réponse à <strong>@{cible}</strong>
+						<button
+							type="button"
+							onclick={() => (cible = null)}
+							aria-label="Annuler la réponse à {cible}"
+							class="rounded-full px-2 py-0.5 transition hover:bg-error/10 hover:text-error"
+						>
+							✕
+						</button>
+					</p>
+				{/if}
+
+				<form onsubmit={repondre} class="mt-4 flex gap-2">
+					<input
+						bind:this={champReponse}
+						bind:value={reponseVue}
+						placeholder={cible ? `Répondre à @${cible}…` : 'Déposer une réponse…'}
+						aria-label="Déposer une réponse"
+						class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+					/>
+					<button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+						Répondre
+					</button>
+				</form>
+
+				<div class="mt-4">
+					{#each reponsesVue as r (r.id)}
+						<div class="mb-3">
+							<CommentCard
+								comment={r}
+								mention={r.replyTo ?? commentVue.author}
+								onreply={() => {
+									cible = r.author;
+									champReponse?.focus();
+								}}
+							/>
+						</div>
+					{:else}
+						<p class="text-sm text-text-muted">Aucune réponse pour l’instant.</p>
+					{/each}
 				</div>
 			{:else}
-				<p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
-			{/each}
-            {/if}
-		</section>
+				<h2 class="mb-3 font-bold">Commentaires ({total})</h2>
 
-		
+				<form onsubmit={commenter} class="mb-4 flex gap-2">
+					<input
+						bind:value={texte}
+						placeholder="Écrire un commentaire…"
+						aria-label="Écrire un commentaire"
+						class="flex-1 rounded-full border-border bg-surface px-4 py-2 text-sm"
+					/>
+					<button type="submit" class="rounded-full bg-accent px-4 py-2 text-sm font-bold text-white">
+						Commenter
+					</button>
+				</form>
+
+				{#each comments as comment (comment.id)}
+					<div class="mb-3">
+						<CommentCard
+							{comment}
+							replyCount={commentsStore.repliesOf(comment.id).length}
+							onopen={() => (vue = comment.id)}
+							onreply={() => ouvrirEtRepondre(comment.id)}
+						/>
+					</div>
+				{:else}
+					<p class="text-sm text-text-muted">Aucun commentaire pour l’instant.</p>
+				{/each}
+			{/if}
+		</section>
 	{:else}
 		<p class="mt-4">Ce post n’existe pas.</p>
 	{/if}

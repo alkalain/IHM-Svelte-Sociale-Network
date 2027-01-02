@@ -8,6 +8,8 @@ export interface Comment {
 	text: string;
 	createdAt: string;
     likes?: string[];
+	editedAt?: string;
+	replyTo?: string;
 
 }
 
@@ -38,11 +40,12 @@ class CommentsStore {
 		return this.items.filter((comment) => comment.parentId === commentId);
 	}
 
-	add(postId: string, author: string, text: string, parentId?: string) {
-		const comment: Comment = {
+	add(postId: string, author: string, text: string, parentId?: string, replyTo?: string) {
+			const comment: Comment = {
 			id: crypto.randomUUID(),
 			postId,
 			parentId,
+			replyTo,
 			author,
 			text: text.trim(),
 			createdAt: new Date().toISOString()
@@ -65,12 +68,23 @@ class CommentsStore {
 		this.save();
 	}
 
+	remove(id: string) {
+	// supprime le commentaire et ses réponses
+	this.items = this.items.filter((c) => c.id !== id && c.parentId !== id);
+	this.save();
+    }
+
 	private save() {
 		if (browser) {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(this.items));
 		}
 	}
-
+  	update(id: string, text: string) {
+		this.items = this.items.map((c) =>
+			c.id === id ? { ...c, text, editedAt: new Date().toISOString() } : c
+		);
+		this.save();
+	}
 }
 
 export const commentsStore = new CommentsStore();
