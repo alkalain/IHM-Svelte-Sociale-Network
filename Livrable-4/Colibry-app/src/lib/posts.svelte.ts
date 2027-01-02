@@ -19,6 +19,7 @@ export interface Post {
 	};
 	createdAt: string;
 	likes: number;
+	likedBy?: string[];
 }
 
 const STORAGE_KEY = 'colibry_posts_v2';
@@ -161,6 +162,21 @@ class PostsStore {
 		this.save();
 		return newPost;
 	}
+    
+    	toggleLike(id: string, userId: string) {
+		this.items = this.items.map((p) => {
+			if (p.id !== id) return p;
+			const likedBy = p.likedBy ?? [];
+			const already = likedBy.includes(userId);
+			return {
+				...p,
+				likedBy: already ? likedBy.filter((u) => u !== userId) : [...likedBy, userId],
+				likes: p.likes + (already ? -1 : 1)
+			};
+		});
+		this.save();
+	}
+
 
 	private save() {
 		if (browser) {
