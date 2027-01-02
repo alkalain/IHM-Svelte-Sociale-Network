@@ -48,8 +48,10 @@
 		class="flex items-center justify-between gap-2 rounded-3xl bg-secondary-lighter px-3 py-3 shadow-sm sm:gap-4 sm:px-4"
 	>
 		<div class="flex items-center gap-4">
-			<a href="/" class="text-lg font-extrabold tracking-tight text-text">Colibry</a>
-
+			<a href="/" class="flex items-center gap-2 text-lg font-extrabold tracking-tight text-text">
+				<img src="/logo-colibry.png" alt="" class="h-8 w-auto" />
+				<span>Colibry</span>
+			</a>
 			<form role="search" class="max-md:hidden">
 				<input
 					type="search"
