@@ -13,6 +13,7 @@
 		linkUrl?: string;
 		createdAt?: string;
 		likes?: number;
+		likedBy?: string[];
 		author?: {
 			name: string;
 			handle: string;
@@ -22,8 +23,8 @@
 
 	let { post }: { post: PostItem } = $props();
 
-	let liked = $state(false);
-	let likeCount = $state(post.likes ?? 0);
+	let liked = $derived((post.likedBy ?? []).includes(postsStore.currentUser.id));
+	let likeCount = $derived(post.likes ?? 0);
 	let expanded = $state(false);
 
 	let authorName = $derived(post.author?.name ?? postsStore.currentUser.name);
@@ -31,8 +32,7 @@
 	let isLongArticle = $derived(post.type === 'article' && post.content.length > 260);
 
 	function toggleLike() {
-		liked = !liked;
-		likeCount += liked ? 1 : -1;
+		postsStore.toggleLike(post.id, postsStore.currentUser.id);
 	}
 
 	function formatDate(iso?: string) {
